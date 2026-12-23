@@ -85,12 +85,104 @@ function twothirds_register_team_cpt() {
         'hierarchical'       => false,
         'menu_position'      => 26,
         'menu_icon'          => 'dashicons-groups',
-        'supports'           => array( 'title', 'editor', 'thumbnail', 'custom-fields' )
+        'supports'           => array( 'title', 'editor', 'thumbnail', 'page-attributes', 'custom-fields' )
     );
 
     register_post_type( 'team_member', $args );
 }
 add_action( 'init', 'twothirds_register_team_cpt' );
+
+/**
+ * Register Team Headings Taxonomy for Grouping Team Members under Separate Headings
+ */
+function twothirds_register_team_section_taxonomy() {
+    $labels = array(
+        'name'              => _x( 'Team Headings', 'taxonomy general name' ),
+        'singular_name'     => _x( 'Team Heading', 'taxonomy singular name' ),
+        'search_items'      => __( 'Search Headings' ),
+        'all_items'         => __( 'All Headings' ),
+        'parent_item'       => __( 'Parent Heading' ),
+        'parent_item_colon' => __( 'Parent Heading:' ),
+        'edit_item'         => __( 'Edit Team Heading' ),
+        'update_item'       => __( 'Update Team Heading' ),
+        'add_new_item'      => __( 'Add New Team Heading' ),
+        'new_item_name'     => __( 'New Team Heading Name' ),
+        'menu_name'         => __( 'Team Headings' ),
+    );
+
+    register_taxonomy( 'team_section', array( 'team_member' ), array(
+        'hierarchical'      => true,
+        'labels'            => $labels,
+        'public'            => false,
+        'show_ui'           => true,
+        'show_admin_column' => true,
+        'show_in_quick_edit'=> true,
+        'query_var'         => false,
+        'rewrite'           => false,
+    ) );
+}
+add_action( 'init', 'twothirds_register_team_section_taxonomy', 15 );
+
+/**
+ * Add Display Order field to Team Headings (team_section taxonomy)
+ */
+function twothirds_team_section_add_order_field() {
+    echo '<div class="form-field">';
+    echo '<label for="section_order">' . esc_html__( 'Heading Display Order' ) . '</label>';
+    echo '<input type="number" min="0" step="1" name="section_order" id="section_order" value="1" class="small-text" />';
+    echo '<p class="description">' . esc_html__( 'Lower numbers appear first on the Our Team page (e.g. 1, 2, 3). Optional: add a Description above to display a subtitle under this heading.' ) . '</p>';
+    echo '</div>';
+}
+add_action( 'team_section_add_form_fields', 'twothirds_team_section_add_order_field' );
+
+function twothirds_team_section_edit_order_field( $term ) {
+    $order = get_term_meta( $term->term_id, 'section_order', true );
+    $order_val = '' !== $order ? intval( $order ) : 1;
+    echo '<tr class="form-field">';
+    echo '<th scope="row"><label for="section_order">' . esc_html__( 'Heading Display Order' ) . '</label></th>';
+    echo '<td><input type="number" min="0" step="1" name="section_order" id="section_order" value="' . esc_attr( $order_val ) . '" class="small-text" />';
+    echo '<p class="description">' . esc_html__( 'Controls the order in which this heading appears on the Our Team page (lower numbers appear first).' ) . '</p></td>';
+    echo '</tr>';
+}
+add_action( 'team_section_edit_form_fields', 'twothirds_team_section_edit_order_field' );
+
+function twothirds_save_team_section_order( $term_id ) {
+    if ( isset( $_POST['section_order'] ) ) {
+        update_term_meta( $term_id, 'section_order', absint( $_POST['section_order'] ) );
+    }
+}
+function twothirds_set_default_team_section_order( $term_id ) {
+    if ( ! isset( $_POST['section_order'] ) ) {
+        update_term_meta( $term_id, 'section_order', 10 );
+    }
+}
+add_action( 'created_team_section', 'twothirds_save_team_section_order' );
+add_action( 'created_team_section', 'twothirds_set_default_team_section_order', 20 );
+add_action( 'edited_team_section', 'twothirds_save_team_section_order' );
+
+/**
+ * Add Order column to Our Team -> Team Headings list table
+ */
+function twothirds_team_section_columns( $columns ) {
+    $new_columns = array();
+    foreach ( $columns as $key => $label ) {
+        $new_columns[ $key ] = $label;
+        if ( 'name' === $key ) {
+            $new_columns['section_order'] = __( 'Order' );
+        }
+    }
+    return $new_columns;
+}
+add_filter( 'manage_edit-team_section_columns', 'twothirds_team_section_columns' );
+
+function twothirds_team_section_column_content( $content, $column_name, $term_id ) {
+    if ( 'section_order' === $column_name ) {
+        $order = get_term_meta( $term_id, 'section_order', true );
+        return '<strong>' . esc_html( '' !== $order ? intval( $order ) : 10 ) . '</strong>';
+    }
+    return $content;
+}
+add_filter( 'manage_team_section_custom_column', 'twothirds_team_section_column_content', 10, 3 );
 
 /**
  * Add Meta Boxes for Team Members Details
@@ -114,6 +206,7 @@ function twothirds_team_member_meta_box_callback( $post ) {
     $role = get_post_meta( $post->ID, 'member_role', true );
     $bio = get_post_meta( $post->ID, 'member_bio', true );
     $initials = get_post_meta( $post->ID, 'member_initials', true );
+    $order = intval( $post->menu_order );
 
     echo '<table class="form-table">';
     echo '<tr>';
@@ -123,6 +216,14 @@ function twothirds_team_member_meta_box_callback( $post ) {
     echo '<tr>';
     echo '<th><label for="member_initials">' . __( 'Initials Badge' ) . '</label></th>';
     echo '<td><input type="text" id="member_initials" name="member_initials" value="' . esc_attr( $initials ) . '" class="small-text" maxlength="2" placeholder="e.g. AS" /></td>';
+    echo '</tr>';
+    echo '<tr>';
+    echo '<th><label for="member_order">' . __( 'Display Order' ) . '</label></th>';
+    echo '<td>';
+    echo '<input type="hidden" name="member_order_prev" value="' . esc_attr( $order ) . '" />';
+    echo '<input type="number" min="0" step="1" id="member_order" name="member_order" value="' . esc_attr( $order ) . '" class="small-text" />';
+    echo '<p class="description">' . esc_html__( 'Lower numbers appear first (e.g. 1, 2, 3...). You can also edit Order via Quick Edit or Page Attributes. Assign separate headings using the Team Headings panel on the right sidebar.' ) . '</p>';
+    echo '</td>';
     echo '</tr>';
     echo '<tr>';
     echo '<th><label for="member_bio">' . __( 'Biography' ) . '</label></th>';
@@ -141,21 +242,77 @@ function twothirds_save_team_member_meta( $post_id ) {
         return;
     }
 
+    if ( 'team_member' !== get_post_type( $post_id ) ) {
+        return;
+    }
+
     if ( ! current_user_can( 'edit_post', $post_id ) ) {
         return;
     }
 
     if ( isset( $_POST['member_role'] ) ) {
-        update_post_meta( $post_id, 'member_role', sanitize_text_field( $_POST['member_role'] ) );
+        update_post_meta( $post_id, 'member_role', sanitize_text_field( wp_unslash( $_POST['member_role'] ) ) );
     }
     if ( isset( $_POST['member_initials'] ) ) {
-        update_post_meta( $post_id, 'member_initials', sanitize_text_field( $_POST['member_initials'] ) );
+        update_post_meta( $post_id, 'member_initials', sanitize_text_field( wp_unslash( $_POST['member_initials'] ) ) );
     }
     if ( isset( $_POST['member_bio'] ) ) {
-        update_post_meta( $post_id, 'member_bio', sanitize_textarea_field( $_POST['member_bio'] ) );
+        update_post_meta( $post_id, 'member_bio', sanitize_textarea_field( wp_unslash( $_POST['member_bio'] ) ) );
+    }
+
+    // Sync Display Order with native menu_order only when explicitly changed inside Team Member Details
+    if ( isset( $_POST['member_order'], $_POST['member_order_prev'] ) ) {
+        $new_order  = absint( $_POST['member_order'] );
+        $prev_order = absint( $_POST['member_order_prev'] );
+        if ( $new_order !== $prev_order ) {
+            remove_action( 'save_post', 'twothirds_save_team_member_meta' );
+            wp_update_post( array(
+                'ID'         => $post_id,
+                'menu_order' => $new_order,
+            ) );
+            add_action( 'save_post', 'twothirds_save_team_member_meta' );
+        }
     }
 }
 add_action( 'save_post', 'twothirds_save_team_member_meta' );
+
+/**
+ * Custom Admin Columns & Sorting in Our Team -> All Team Members
+ */
+function twothirds_team_member_admin_columns( $columns ) {
+    $new_columns = array();
+    foreach ( $columns as $key => $label ) {
+        $new_columns[ $key ] = $label;
+        if ( 'title' === $key ) {
+            $new_columns['member_role']  = __( 'Role' );
+            $new_columns['member_order'] = __( 'Order' );
+        }
+    }
+    return $new_columns;
+}
+add_filter( 'manage_team_member_posts_columns', 'twothirds_team_member_admin_columns' );
+
+function twothirds_team_member_admin_column_content( $column, $post_id ) {
+    if ( 'member_role' === $column ) {
+        echo esc_html( get_post_meta( $post_id, 'member_role', true ) ?: '—' );
+    } elseif ( 'member_order' === $column ) {
+        echo '<strong>' . esc_html( intval( get_post_field( 'menu_order', $post_id ) ) ) . '</strong>';
+    }
+}
+add_action( 'manage_team_member_posts_custom_column', 'twothirds_team_member_admin_column_content', 10, 2 );
+
+function twothirds_team_member_sortable_columns( $columns ) {
+    $columns['member_order'] = 'menu_order';
+    return $columns;
+}
+add_filter( 'manage_edit-team_member_sortable_columns', 'twothirds_team_member_sortable_columns' );
+
+function twothirds_team_member_default_admin_order( $query ) {
+    if ( is_admin() && $query->is_main_query() && 'team_member' === $query->get( 'post_type' ) && ! $query->get( 'orderby' ) ) {
+        $query->set( 'orderby', array( 'menu_order' => 'ASC', 'ID' => 'ASC' ) );
+    }
+}
+add_action( 'pre_get_posts', 'twothirds_team_member_default_admin_order' );
 
 /**
  * Automatically insert default team members if they don't exist
@@ -166,33 +323,40 @@ function twothirds_insert_default_team_members() {
             'name'     => 'Ahmed Sajid',
             'role'     => 'Founder & Director',
             'bio'      => 'Professional Social Worker with years of field experience in coastal community organizing.',
-            'initials' => 'AS'
+            'initials' => 'AS',
+            'order'    => 1
         ),
         array(
             'name'     => 'Lijin Lowrence',
             'role'     => 'Director',
             'bio'      => 'Global technology professional based in the USA, managing international partnerships.',
-            'initials' => 'LL'
+            'initials' => 'LL',
+            'order'    => 2
         ),
         array(
             'name'     => 'Jaseemul Farhan',
             'role'     => 'Co-founder',
             'bio'      => 'PhD Scholar at Jamia Millia Islamia, leading research and advocacy projects.',
-            'initials' => 'JF'
+            'initials' => 'JF',
+            'order'    => 3
         ),
         array(
             'name'     => 'Khaleel Hamadan',
             'role'     => 'Member',
             'bio'      => 'Architect based in Turkey, advising on eco-friendly community infrastructure projects.',
-            'initials' => 'KH'
+            'initials' => 'KH',
+            'order'    => 4
         ),
         array(
             'name'     => 'Adil Bin A. V.',
             'role'     => 'Digital Systems Architect',
             'bio'      => 'Systems architect, designing digital platforms and technical flows for community programmes.',
-            'initials' => 'AB'
+            'initials' => 'AB',
+            'order'    => 5
         )
     );
+
+    $needs_order_migration = ( '1' !== get_option( 'twothirds_team_order_migrated', '0' ) );
 
     foreach ( $default_members as $member ) {
         // Query to check if a team member with this title already exists
@@ -205,11 +369,12 @@ function twothirds_insert_default_team_members() {
         $query = new WP_Query( $query_args );
         
         if ( ! $query->have_posts() ) {
-            // Insert the post
+            // Insert the post with default order
             $post_id = wp_insert_post( array(
                 'post_title'  => $member['name'],
                 'post_status' => 'publish',
-                'post_type'   => 'team_member'
+                'post_type'   => 'team_member',
+                'menu_order'  => $member['order']
             ) );
             
             if ( $post_id && ! is_wp_error( $post_id ) ) {
@@ -217,8 +382,22 @@ function twothirds_insert_default_team_members() {
                 update_post_meta( $post_id, 'member_bio', $member['bio'] );
                 update_post_meta( $post_id, 'member_initials', $member['initials'] );
             }
+        } elseif ( $needs_order_migration ) {
+            $existing = $query->posts[0];
+            if ( 0 === intval( $existing->menu_order ) ) {
+                remove_action( 'save_post', 'twothirds_save_team_member_meta' );
+                wp_update_post( array(
+                    'ID'         => $existing->ID,
+                    'menu_order' => $member['order'],
+                ) );
+                add_action( 'save_post', 'twothirds_save_team_member_meta' );
+            }
         }
         wp_reset_postdata();
+    }
+
+    if ( $needs_order_migration ) {
+        update_option( 'twothirds_team_order_migrated', '1' );
     }
 }
 add_action( 'init', 'twothirds_insert_default_team_members', 30 );

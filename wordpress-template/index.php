@@ -73,22 +73,55 @@
     
     window.wpTeamMembers = [
         <?php
-        $args = array('post_type' => 'team_member', 'posts_per_page' => -1);
+        $args = array(
+            'post_type'      => 'team_member',
+            'posts_per_page' => -1,
+            'post_status'    => 'publish',
+            'orderby'        => array('menu_order' => 'ASC', 'ID' => 'ASC'),
+        );
         $query = new WP_Query($args);
         if ($query->have_posts()) :
             while ($query->have_posts()) : $query->the_post();
-                $role = get_post_meta(get_the_ID(), 'member_role', true) ?: 'Team Member';
-                $bio = get_post_meta(get_the_ID(), 'member_bio', true) ?: '';
-                $initials = get_post_meta(get_the_ID(), 'member_initials', true) ?: substr(get_the_title(), 0, 2);
-                
+                $mid = get_the_ID();
+                $role = get_post_meta($mid, 'member_role', true) ?: 'Team Member';
+                $bio = get_post_meta($mid, 'member_bio', true) ?: '';
+                $initials = get_post_meta($mid, 'member_initials', true) ?: substr(get_the_title(), 0, 2);
+                $member_order = intval(get_post_field('menu_order', $mid));
+
+                $terms = wp_get_post_terms($mid, 'team_section');
+                $sections = array();
+                if (!is_wp_error($terms) && !empty($terms)) {
+                    foreach ($terms as $term) {
+                        $order_meta = get_term_meta($term->term_id, 'section_order', true);
+                        $sections[] = array(
+                            'id'          => $term->slug,
+                            'name'        => $term->name,
+                            'description' => $term->description,
+                            'order'       => '' !== $order_meta ? intval($order_meta) : 10,
+                        );
+                    }
+                    usort($sections, function($a, $b) {
+                        if ($a['order'] === $b['order']) {
+                            return strcasecmp($a['name'], $b['name']);
+                        }
+                        return $a['order'] - $b['order'];
+                    });
+                }
+                $primary_section = !empty($sections) ? $sections[0] : null;
+
                 $member_data = array(
-                    'name' => get_the_title(),
-                    'role' => $role,
-                    'bio' => $bio,
-                    'initials' => $initials,
-                    'image' => get_the_post_thumbnail_url(get_the_ID(), 'full') ?: ''
+                    'name'               => get_the_title(),
+                    'role'               => $role,
+                    'bio'                => $bio,
+                    'initials'           => $initials,
+                    'image'              => get_the_post_thumbnail_url($mid, 'full') ?: '',
+                    'order'              => $member_order,
+                    'section'            => $primary_section ? $primary_section['name'] : '',
+                    'sectionOrder'       => $primary_section ? $primary_section['order'] : 9999,
+                    'sectionDescription' => $primary_section ? $primary_section['description'] : '',
+                    'sections'           => $sections,
                 );
-                echo json_encode($member_data) . ',';
+                echo wp_json_encode($member_data) . ',';
             endwhile;
             wp_reset_postdata();
         endif;

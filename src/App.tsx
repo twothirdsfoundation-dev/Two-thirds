@@ -176,39 +176,12 @@ export const activeImpactStories: BlogPost[] = (typeof window !== "undefined" &&
 export const activePosts: BlogPost[] = [...activeFieldNotes, ...activeImpactStories];
 
 
-// Data Definition
-const teamMembers = [
-  {
-    name: "Ahmed Sajid",
-    role: "Founder & Director",
-    bio: "Professional Social Worker with years of field experience in coastal community organizing.",
-    initials: "AS"
-  },
-  {
-    name: "Lijin Lowrence",
-    role: "Director",
-    bio: "Global technology professional based in the USA, managing international partnerships.",
-    initials: "LL"
-  },
-  {
-    name: "Jaseemul Farhan",
-    role: "Co-founder",
-    bio: "PhD Scholar at Jamia Millia Islamia, leading research and advocacy projects.",
-    initials: "JF"
-  },
-  {
-    name: "Khaleel Hamadan",
-    role: "Member",
-    bio: "Architect based in Turkey, advising on eco-friendly community infrastructure projects.",
-    initials: "KH"
-  },
-  {
-    name: "Adil Bin A. V.",
-    role: "Digital Systems Architect",
-    bio: "Systems architect, designing digital platforms and technical flows for community programmes.",
-    initials: "AB"
-  }
-];
+export interface TeamSectionMeta {
+  id?: string;
+  name: string;
+  order?: number;
+  description?: string;
+}
 
 export interface TeamMember {
   name: string;
@@ -216,10 +189,60 @@ export interface TeamMember {
   bio: string;
   initials: string;
   image?: string;
+  order?: number;
+  section?: string;
+  sectionOrder?: number;
+  sectionDescription?: string;
+  sections?: TeamSectionMeta[];
 }
 
-export const activeTeamMembers: TeamMember[] = (typeof window !== "undefined" && (window as any).wpTeamMembers) 
-  ? (window as any).wpTeamMembers 
+// Data Definition
+const teamMembers: TeamMember[] = [
+  {
+    name: "Ahmed Sajid",
+    role: "Founder & Director",
+    bio: "Professional Social Worker with years of field experience in coastal community organizing.",
+    initials: "AS",
+    order: 1
+  },
+  {
+    name: "Lijin Lowrence",
+    role: "Director",
+    bio: "Global technology professional based in the USA, managing international partnerships.",
+    initials: "LL",
+    order: 2
+  },
+  {
+    name: "Jaseemul Farhan",
+    role: "Co-founder",
+    bio: "PhD Scholar at Jamia Millia Islamia, leading research and advocacy projects.",
+    initials: "JF",
+    order: 3
+  },
+  {
+    name: "Khaleel Hamadan",
+    role: "Member",
+    bio: "Architect based in Turkey, advising on eco-friendly community infrastructure projects.",
+    initials: "KH",
+    order: 4
+  },
+  {
+    name: "Adil Bin A. V.",
+    role: "Digital Systems Architect",
+    bio: "Systems architect, designing digital platforms and technical flows for community programmes.",
+    initials: "AB",
+    order: 5
+  }
+];
+
+function getClientTeamMembersSnapshot(): TeamMember[] {
+  if (typeof window === "undefined") return teamMembers;
+  const wpTeam = (window as TwoThirdsWindow).wpTeamMembers;
+  return Array.isArray(wpTeam) && wpTeam.length > 0 ? wpTeam : teamMembers;
+}
+
+export const activeTeamMembers: TeamMember[] = (typeof window !== "undefined" && Array.isArray((window as TwoThirdsWindow).wpTeamMembers) && ((window as TwoThirdsWindow).wpTeamMembers?.length ?? 0) > 0)
+  ? (window as TwoThirdsWindow).wpTeamMembers!
   : teamMembers;
 
 export interface FoundationEvent {
@@ -300,6 +323,7 @@ export interface RazorpayConfig {
 interface TwoThirdsWindow extends Window {
   wpCampaigns?: Campaign[];
   wpRazorpayConfig?: Partial<RazorpayConfig>;
+  wpTeamMembers?: TeamMember[];
 }
 
 const defaultRazorpayConfig: RazorpayConfig = {
@@ -2027,7 +2051,125 @@ function GetInvolvedPage() {
   );
 }
 
+function TeamMemberCard({ member }: { member: TeamMember }) {
+  return (
+    <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.34rem)] max-w-sm bg-white p-8 rounded-3xl border border-stone-200/50 shadow-sm flex flex-col items-center text-center space-y-4 hover:shadow-md hover:border-stone-300 transition-all duration-300 group">
+      {/* Member Headshot / Initials badge */}
+      <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-[#155E75] flex items-center justify-center bg-stone-50 transition-transform duration-300 group-hover:scale-105 shrink-0 relative">
+        {member.image ? (
+          <img
+            src={member.image}
+            alt={member.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span className="font-display font-bold text-xl text-[#003B5C]">
+            {member.initials}
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-1">
+        <h3 className="font-display font-bold text-base text-primary">
+          {member.name}
+        </h3>
+        <span className="text-[10px] font-mono font-bold text-secondary uppercase tracking-wider block">
+          {member.role}
+        </span>
+      </div>
+
+      <p className="text-xs text-stone-600 leading-relaxed font-sans">
+        {member.bio}
+      </p>
+    </div>
+  );
+}
+
+interface GroupedTeamSection {
+  key: string;
+  title: string;
+  description?: string;
+  order: number;
+  members: TeamMember[];
+}
+
+function buildTeamSections(membersList: TeamMember[]): GroupedTeamSection[] | null {
+  const indexed = membersList.map((m, idx) => ({ m, idx }));
+  indexed.sort((a, b) => {
+    const orderA = typeof a.m.order === "number" ? a.m.order : a.idx;
+    const orderB = typeof b.m.order === "number" ? b.m.order : b.idx;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.idx - b.idx;
+  });
+
+  const hasAnySection = indexed.some(
+    ({ m }) => (Array.isArray(m.sections) && m.sections.length > 0) || Boolean(m.section && m.section.trim())
+  );
+
+  if (!hasAnySection) {
+    return null;
+  }
+
+  const groupMap = new Map<string, GroupedTeamSection>();
+
+  for (const { m } of indexed) {
+    const memberSections: TeamSectionMeta[] =
+      Array.isArray(m.sections) && m.sections.length > 0
+        ? m.sections
+        : m.section && m.section.trim()
+        ? [
+            {
+              name: m.section.trim(),
+              order: typeof m.sectionOrder === "number" ? m.sectionOrder : 10,
+              description: m.sectionDescription
+            }
+          ]
+        : [{ id: "__other__", name: "Team Members", order: 99999 }];
+
+    for (const sec of memberSections) {
+      const title = (sec.name || "Team Members").trim();
+      const key = sec.id || title.toLowerCase();
+      const existing = groupMap.get(key);
+      if (existing) {
+        existing.members.push(m);
+        if (!existing.description && sec.description) {
+          existing.description = sec.description;
+        }
+      } else {
+        groupMap.set(key, {
+          key,
+          title,
+          description: sec.description,
+          order: typeof sec.order === "number" ? sec.order : 10,
+          members: [m]
+        });
+      }
+    }
+  }
+
+  return Array.from(groupMap.values()).sort((a, b) => {
+    if (a.order !== b.order) return a.order - b.order;
+    return a.title.localeCompare(b.title);
+  });
+}
+
 function TeamPage() {
+  const membersList = useSyncExternalStore(
+    subscribeNoop,
+    getClientTeamMembersSnapshot,
+    () => teamMembers
+  );
+
+  const groupedSections = buildTeamSections(membersList);
+  const sortedFlatMembers = [...membersList]
+    .map((m, idx) => ({ m, idx }))
+    .sort((a, b) => {
+      const orderA = typeof a.m.order === "number" ? a.m.order : a.idx;
+      const orderB = typeof b.m.order === "number" ? b.m.order : b.idx;
+      return orderA !== orderB ? orderA - orderB : a.idx - b.idx;
+    })
+    .map(({ m }) => m);
+
   return (
     <div className="bg-stone-50 min-h-screen text-stone-800 pb-24 font-sans selection:bg-primary-container selection:text-primary">
       
@@ -2054,44 +2196,39 @@ function TeamPage() {
         </div>
       </section>
 
-      {/* Team Grid */}
+      {/* Team Grid / Grouped Headings */}
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap justify-center gap-8 items-stretch">
-          {activeTeamMembers.map((member, i) => (
-            <div
-              key={i}
-              className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.34rem)] max-w-sm bg-white p-8 rounded-3xl border border-stone-200/50 shadow-sm flex flex-col items-center text-center space-y-4 hover:shadow-md hover:border-stone-300 transition-all duration-300 group"
-            >
-              {/* Member Headshot / Initials badge */}
-              <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-[#155E75] flex items-center justify-center bg-stone-50 transition-transform duration-300 group-hover:scale-105 shrink-0 relative">
-                {member.image ? (
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="font-display font-bold text-xl text-[#003B5C]">
-                    {member.initials}
-                  </span>
-                )}
-              </div>
+        {groupedSections ? (
+          <div className="space-y-16">
+            {groupedSections.map((group) => (
+              <div key={group.key} className="space-y-8">
+                <div className="text-center max-w-2xl mx-auto space-y-2.5">
+                  <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#003B5C]">
+                    {group.title}
+                  </h2>
+                  <div className="w-12 h-1 bg-secondary mx-auto rounded-full" />
+                  {group.description && (
+                    <p className="text-stone-600 text-xs sm:text-sm leading-relaxed font-sans pt-1">
+                      {group.description}
+                    </p>
+                  )}
+                </div>
 
-              <div className="space-y-1">
-                <h3 className="font-display font-bold text-base text-primary">
-                  {member.name}
-                </h3>
-                <span className="text-[10px] font-mono font-bold text-secondary uppercase tracking-wider block">
-                  {member.role}
-                </span>
+                <div className="flex flex-wrap justify-center gap-8 items-stretch">
+                  {group.members.map((member, i) => (
+                    <TeamMemberCard key={`${group.key}-${member.name}-${i}`} member={member} />
+                  ))}
+                </div>
               </div>
-
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
-                {member.bio}
-              </p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-wrap justify-center gap-8 items-stretch">
+            {sortedFlatMembers.map((member, i) => (
+              <TeamMemberCard key={`${member.name}-${i}`} member={member} />
+            ))}
+          </div>
+        )}
       </section>
 
     </div>
