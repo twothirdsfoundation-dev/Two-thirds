@@ -315,9 +315,32 @@ function twothirds_team_member_default_admin_order( $query ) {
 add_action( 'pre_get_posts', 'twothirds_team_member_default_admin_order' );
 
 /**
- * Automatically insert default team members if they don't exist
+ * Count total posts of a given type across all statuses (including Trash)
+ */
+function twothirds_count_all_posts( $post_type ) {
+    $counts = wp_count_posts( $post_type );
+    if ( ! $counts ) {
+        return 0;
+    }
+    return intval( $counts->publish )
+        + intval( $counts->draft )
+        + intval( $counts->pending )
+        + intval( $counts->private )
+        + intval( $counts->future )
+        + intval( $counts->trash );
+}
+
+/**
+ * Automatically insert default team members once on initial setup
  */
 function twothirds_insert_default_team_members() {
+    $already_seeded = ( '1' === get_option( 'twothirds_default_team_seeded', '0' ) );
+    $order_migrated = ( '1' === get_option( 'twothirds_team_order_migrated', '0' ) );
+
+    if ( $already_seeded && $order_migrated ) {
+        return;
+    }
+
     $default_members = array(
         array(
             'name'     => 'Ahmed Sajid',
@@ -356,48 +379,56 @@ function twothirds_insert_default_team_members() {
         )
     );
 
-    $needs_order_migration = ( '1' !== get_option( 'twothirds_team_order_migrated', '0' ) );
+    $existing_total = twothirds_count_all_posts( 'team_member' );
 
-    foreach ( $default_members as $member ) {
-        // Query to check if a team member with this title already exists
-        $query_args = array(
-            'post_type'   => 'team_member',
-            'title'       => $member['name'],
-            'post_status' => 'any', // Checks draft, published, etc.
-            'posts_per_page' => 1
-        );
-        $query = new WP_Query( $query_args );
-        
-        if ( ! $query->have_posts() ) {
-            // Insert the post with default order
+    if ( ! $already_seeded && 0 === $existing_total ) {
+        foreach ( $default_members as $member ) {
             $post_id = wp_insert_post( array(
                 'post_title'  => $member['name'],
                 'post_status' => 'publish',
                 'post_type'   => 'team_member',
                 'menu_order'  => $member['order']
             ) );
-            
+
             if ( $post_id && ! is_wp_error( $post_id ) ) {
                 update_post_meta( $post_id, 'member_role', $member['role'] );
                 update_post_meta( $post_id, 'member_bio', $member['bio'] );
                 update_post_meta( $post_id, 'member_initials', $member['initials'] );
             }
-        } elseif ( $needs_order_migration ) {
-            $existing = $query->posts[0];
-            if ( 0 === intval( $existing->menu_order ) ) {
-                remove_action( 'save_post', 'twothirds_save_team_member_meta' );
-                wp_update_post( array(
-                    'ID'         => $existing->ID,
-                    'menu_order' => $member['order'],
-                ) );
-                add_action( 'save_post', 'twothirds_save_team_member_meta' );
-            }
         }
-        wp_reset_postdata();
+        update_option( 'twothirds_default_team_seeded', '1' );
+        update_option( 'twothirds_team_order_migrated', '1' );
+        return;
     }
 
-    if ( $needs_order_migration ) {
+    // Existing install: backfill default menu_order once for entries still at 0 without recreating deleted members.
+    if ( ! $order_migrated ) {
+        foreach ( $default_members as $member ) {
+            $query = new WP_Query( array(
+                'post_type'      => 'team_member',
+                'title'          => $member['name'],
+                'post_status'    => array( 'publish', 'pending', 'draft', 'future', 'private' ),
+                'posts_per_page' => 1
+            ) );
+
+            if ( $query->have_posts() ) {
+                $existing = $query->posts[0];
+                if ( 0 === intval( $existing->menu_order ) ) {
+                    remove_action( 'save_post', 'twothirds_save_team_member_meta' );
+                    wp_update_post( array(
+                        'ID'         => $existing->ID,
+                        'menu_order' => $member['order'],
+                    ) );
+                    add_action( 'save_post', 'twothirds_save_team_member_meta' );
+                }
+            }
+            wp_reset_postdata();
+        }
         update_option( 'twothirds_team_order_migrated', '1' );
+    }
+
+    if ( ! $already_seeded ) {
+        update_option( 'twothirds_default_team_seeded', '1' );
     }
 }
 add_action( 'init', 'twothirds_insert_default_team_members', 30 );
@@ -623,9 +654,18 @@ function twothirds_announce_event_to_slack( $new_status, $old_status, $post ) {
 add_action( 'transition_post_status', 'twothirds_announce_event_to_slack', 10, 3 );
 
 /**
- * Automatically insert default events on activation if they don't exist
+ * Automatically insert default events once on initial setup
  */
 function twothirds_insert_default_events() {
+    if ( '1' === get_option( 'twothirds_default_events_seeded', '0' ) ) {
+        return;
+    }
+
+    if ( twothirds_count_all_posts( 'event' ) > 0 ) {
+        update_option( 'twothirds_default_events_seeded', '1' );
+        return;
+    }
+
     $default_events = array(
         array(
             'title'        => 'Coastal Mangrove Planting & Conservation',
@@ -654,31 +694,22 @@ function twothirds_insert_default_events() {
     );
 
     foreach ( $default_events as $event ) {
-        $query_args = array(
-            'post_type'   => 'event',
-            'title'       => $event['title'],
-            'post_status' => 'any',
-            'posts_per_page' => 1
-        );
-        $query = new WP_Query( $query_args );
-        
-        if ( ! $query->have_posts() ) {
-            $post_id = wp_insert_post( array(
-                'post_title'   => $event['title'],
-                'post_content' => $event['description'],
-                'post_status'  => 'publish',
-                'post_type'    => 'event'
-            ) );
-            
-            if ( $post_id && ! is_wp_error( $post_id ) ) {
-                update_post_meta( $post_id, 'event_date', $event['date'] );
-                update_post_meta( $post_id, 'event_time', $event['time'] );
-                update_post_meta( $post_id, 'event_location', $event['location'] );
-                update_post_meta( $post_id, 'event_link', $event['link'] );
-            }
+        $post_id = wp_insert_post( array(
+            'post_title'   => $event['title'],
+            'post_content' => $event['description'],
+            'post_status'  => 'publish',
+            'post_type'    => 'event'
+        ) );
+
+        if ( $post_id && ! is_wp_error( $post_id ) ) {
+            update_post_meta( $post_id, 'event_date', $event['date'] );
+            update_post_meta( $post_id, 'event_time', $event['time'] );
+            update_post_meta( $post_id, 'event_location', $event['location'] );
+            update_post_meta( $post_id, 'event_link', $event['link'] );
         }
-        wp_reset_postdata();
     }
+
+    update_option( 'twothirds_default_events_seeded', '1' );
 }
 add_action( 'init', 'twothirds_insert_default_events', 30 );
 
@@ -851,96 +882,100 @@ function twothirds_get_or_create_category( $name ) {
 }
 
 /**
- * Automatically insert default blog posts on activation if they don't exist
+ * Automatically insert default blog posts & impact stories once on initial setup
  */
 function twothirds_insert_default_posts() {
-    // Create category safely for Field Notes
-    $field_diaries_cat = twothirds_get_or_create_category( 'Field Diaries' );
+    $fn_seeded      = ( '1' === get_option( 'twothirds_default_field_notes_seeded', '0' ) );
+    $stories_seeded = ( '1' === get_option( 'twothirds_default_impact_stories_seeded', '0' ) );
 
-    // 1. Insert Lukman's Field Note (standard post type)
-    $field_note = array(
-        'title'        => "Perumathura Days: A Gram Fellow's Exploration of a Coastal Village in Kerala",
-        'name'         => 'perumathura-days',
-        'excerpt'      => "IIT Gandhinagar Gram Fellow Lukman explores the peninsula of Perumathura, delving into coastal resilience, community networks, and the fisherfolk's place in the Kerala model of development.",
-        'category_id'  => $field_diaries_cat,
-        'content'      => "The last three weeks of 2023 marked a profoundly memorable period in my life, providing a remarkable conclusion to the year. As a Gram Fellow from IIT Gandhinagar, I had the privilege of residing in the enchanting coastal village of Perumathura, nestled in the Thiruvananthapuram district of Kerala, located 340 km away from my hometown during the winter break. While initially disheartened about missing out on spending the vacation with my family while my friends did, my time in Perumathura was so fulfilling that it mitigated the longing for my home and village. As an M.A. Society and Culture research student, I am particularly grateful for the invaluable ethnographic experience gained during this stint, made possible through the generosity of the remarkable individuals in this coastal haven. This blog recounts my journey, capturing the essence of my experiences during these weeks in Perumathura."
-    );
-
-    $fn_query = new WP_Query( array(
-        'name'        => $field_note['name'],
-        'post_type'   => 'post',
-        'post_status' => 'any',
-        'posts_per_page' => 1
-    ) );
-    if ( ! $fn_query->have_posts() ) {
-        wp_insert_post( array(
-            'post_title'   => $field_note['title'],
-            'post_name'    => $field_note['name'],
-            'post_content' => $field_note['content'],
-            'post_excerpt' => $field_note['excerpt'],
-            'post_status'  => 'publish',
-            'post_type'    => 'post',
-            'post_category' => array( $field_note['category_id'] )
-        ) );
+    if ( $fn_seeded && $stories_seeded ) {
+        return;
     }
-    wp_reset_postdata();
 
-    // 2. Insert Impact Stories (CPT 'impact_story')
-    $default_stories = array(
-        array(
-            'title'        => "A New Light in the Classroom: How Educare Changed My Daughter's Future",
-            'name'         => 'fathimas-story',
-            'excerpt'      => "Fathima Beevi, a coir worker from Perumathura, speaks about the evening tuition center that helped her daughter excel in reading and arithmetic, changing her school path.",
-            'quote'        => "Before the evening study center started, my daughter struggled with reading. Now she is the first in her class, and she wants to become a teacher herself.",
-            'author_role'  => "Mother & Coir Worker",
-            'avatar_initials' => "FB",
-            'content'      => "Living in a coastal hamlet like Perumathura, work options for women are mostly limited to coir spinning or household work. Daily wages are small, and after a long day at the coir unit, it was hard for me to sit down and teach my children. We did not have proper desks, books, or tutors who could help my daughter, Amina, with her school homework. She was falling behind in school, struggling to read simple words in Malayalam and English.\n\nWhen the Two-Thirds Community Foundation opened the local evening Educare study center in our village, Amina started going every evening. The center provided shepherded support, textbooks, study materials, and enthusiastic mentors who taught in a friendly way. The change was visible in a matter of months."
-        ),
-        array(
-            'title'        => "Navigating Safely: How the Safety Net Project Saved My Husband at Sea",
-            'name'         => 'kunjumons-story',
-            'excerpt'      => "Traditional fisherman Kunjumon shares how the safety training and first-aid kits provided by the Safety Net Project helped his crew manage a mid-sea engine crisis.",
-            'quote'        => "When our boat engine failed 5 miles out, the first-aid training and communication protocols we learned saved our lives. We knew exactly who to call.",
-            'author_role'  => "Traditional Fisherman",
-            'avatar_initials' => "KM",
-            'content'      => "For traditional fishermen in Perumathura, going out to sea is a gamble we play every day. While modern trawlers have advanced navigation and backup systems, our small fiberglass boats rely entirely on outboard engines and local weather knowledge. When something goes wrong mid-sea, help is miles away and communication is extremely difficult.\n\nA few months ago, the Two-Thirds Safety Net Project held a marine safety workshop in our ward. They distributed emergency first-aid kits and trained us in emergency protocols: how to administer CPR, handle minor injuries, signal for help, and coordinate rescue using simple mobile communication links."
-        ),
-        array(
-            'title'        => "From Housewife to Cooperative Leader: The Penma Empowerment Journey",
-            'name'         => 'shajithas-story',
-            'excerpt'      => "Shajitha explains the journey of Penma Self-Help Group, which enabled coastal women to build their own local dry-fish value-addition brand.",
-            'quote'        => "We never had our own savings. Today, through our value-addition center, 25 of us are financially independent and managing our own dry-fish brand.",
-            'author_role'  => "President, Penma SHG",
-            'avatar_initials' => "SJ",
-            'content'      => "For generations, the women of Perumathura have been dependent on whatever income their husbands brought from the sea. When the catch was poor, families struggled to buy daily groceries. Coir weaving, our traditional livelihood, was declining, leaving almost no jobs for women in the village.\n\nThrough the Two-Thirds Women Empowerment initiative, we formed the Penma Self-Help Group. We began with basic savings circles and then started our own value-addition center for dry-fish production. Instead of selling the fish fresh at low market prices, we processed, dried, packaged, and branded the product ourselves."
-        )
-    );
+    // 1. Insert Lukman's Field Note once ('post' post type)
+    if ( ! $fn_seeded ) {
+        $field_diaries_cat = twothirds_get_or_create_category( 'Field Diaries' );
 
-    foreach ( $default_stories as $story ) {
-        $story_query = new WP_Query( array(
-            'name'        => $story['name'],
-            'post_type'   => 'impact_story',
-            'post_status' => 'any',
+        $field_note = array(
+            'title'        => "Perumathura Days: A Gram Fellow's Exploration of a Coastal Village in Kerala",
+            'name'         => 'perumathura-days',
+            'excerpt'      => "IIT Gandhinagar Gram Fellow Lukman explores the peninsula of Perumathura, delving into coastal resilience, community networks, and the fisherfolk's place in the Kerala model of development.",
+            'category_id'  => $field_diaries_cat,
+            'content'      => "The last three weeks of 2023 marked a profoundly memorable period in my life, providing a remarkable conclusion to the year. As a Gram Fellow from IIT Gandhinagar, I had the privilege of residing in the enchanting coastal village of Perumathura, nestled in the Thiruvananthapuram district of Kerala, located 340 km away from my hometown during the winter break. While initially disheartened about missing out on spending the vacation with my family while my friends did, my time in Perumathura was so fulfilling that it mitigated the longing for my home and village. As an M.A. Society and Culture research student, I am particularly grateful for the invaluable ethnographic experience gained during this stint, made possible through the generosity of the remarkable individuals in this coastal haven. This blog recounts my journey, capturing the essence of my experiences during these weeks in Perumathura."
+        );
+
+        $fn_query = new WP_Query( array(
+            'name'           => $field_note['name'],
+            'post_type'      => 'post',
+            'post_status'    => array( 'publish', 'pending', 'draft', 'future', 'private', 'trash' ),
             'posts_per_page' => 1
         ) );
-        
-        if ( ! $story_query->have_posts() ) {
-            $post_id = wp_insert_post( array(
-                'post_title'   => $story['title'],
-                'post_name'    => $story['name'],
-                'post_content' => $story['content'],
-                'post_excerpt' => $story['excerpt'],
-                'post_status'  => 'publish',
-                'post_type'    => 'impact_story'
+        if ( ! $fn_query->have_posts() ) {
+            wp_insert_post( array(
+                'post_title'    => $field_note['title'],
+                'post_name'     => $field_note['name'],
+                'post_content'  => $field_note['content'],
+                'post_excerpt'  => $field_note['excerpt'],
+                'post_status'   => 'publish',
+                'post_type'     => 'post',
+                'post_category' => array( $field_note['category_id'] )
             ) );
-            
-            if ( $post_id && ! is_wp_error( $post_id ) ) {
-                update_post_meta( $post_id, 'impact_quote', $story['quote'] );
-                update_post_meta( $post_id, 'author_role', $story['author_role'] );
-                update_post_meta( $post_id, 'avatar_initials', $story['avatar_initials'] );
-            }
         }
         wp_reset_postdata();
+        update_option( 'twothirds_default_field_notes_seeded', '1' );
+    }
+
+    // 2. Insert Impact Stories once (CPT 'impact_story')
+    if ( ! $stories_seeded ) {
+        if ( 0 === twothirds_count_all_posts( 'impact_story' ) ) {
+            $default_stories = array(
+                array(
+                    'title'           => "A New Light in the Classroom: How Educare Changed My Daughter's Future",
+                    'name'            => 'fathimas-story',
+                    'excerpt'         => "Fathima Beevi, a coir worker from Perumathura, speaks about the evening tuition center that helped her daughter excel in reading and arithmetic, changing her school path.",
+                    'quote'           => "Before the evening study center started, my daughter struggled with reading. Now she is the first in her class, and she wants to become a teacher herself.",
+                    'author_role'     => "Mother & Coir Worker",
+                    'avatar_initials' => "FB",
+                    'content'         => "Living in a coastal hamlet like Perumathura, work options for women are mostly limited to coir spinning or household work. Daily wages are small, and after a long day at the coir unit, it was hard for me to sit down and teach my children. We did not have proper desks, books, or tutors who could help my daughter, Amina, with her school homework. She was falling behind in school, struggling to read simple words in Malayalam and English.\n\nWhen the Two-Thirds Community Foundation opened the local evening Educare study center in our village, Amina started going every evening. The center provided shepherded support, textbooks, study materials, and enthusiastic mentors who taught in a friendly way. The change was visible in a matter of months."
+                ),
+                array(
+                    'title'           => "Navigating Safely: How the Safety Net Project Saved My Husband at Sea",
+                    'name'            => 'kunjumons-story',
+                    'excerpt'         => "Traditional fisherman Kunjumon shares how the safety training and first-aid kits provided by the Safety Net Project helped his crew manage a mid-sea engine crisis.",
+                    'quote'           => "When our boat engine failed 5 miles out, the first-aid training and communication protocols we learned saved our lives. We knew exactly who to call.",
+                    'author_role'     => "Traditional Fisherman",
+                    'avatar_initials' => "KM",
+                    'content'         => "For traditional fishermen in Perumathura, going out to sea is a gamble we play every day. While modern trawlers have advanced navigation and backup systems, our small fiberglass boats rely entirely on outboard engines and local weather knowledge. When something goes wrong mid-sea, help is miles away and communication is extremely difficult.\n\nA few months ago, the Two-Thirds Safety Net Project held a marine safety workshop in our ward. They distributed emergency first-aid kits and trained us in emergency protocols: how to administer CPR, handle minor injuries, signal for help, and coordinate rescue using simple mobile communication links."
+                ),
+                array(
+                    'title'           => "From Housewife to Cooperative Leader: The Penma Empowerment Journey",
+                    'name'            => 'shajithas-story',
+                    'excerpt'         => "Shajitha explains the journey of Penma Self-Help Group, which enabled coastal women to build their own local dry-fish value-addition brand.",
+                    'quote'           => "We never had our own savings. Today, through our value-addition center, 25 of us are financially independent and managing our own dry-fish brand.",
+                    'author_role'     => "President, Penma SHG",
+                    'avatar_initials' => "SJ",
+                    'content'         => "For generations, the women of Perumathura have been dependent on whatever income their husbands brought from the sea. When the catch was poor, families struggled to buy daily groceries. Coir weaving, our traditional livelihood, was declining, leaving almost no jobs for women in the village.\n\nThrough the Two-Thirds Women Empowerment initiative, we formed the Penma Self-Help Group. We began with basic savings circles and then started our own value-addition center for dry-fish production. Instead of selling the fish fresh at low market prices, we processed, dried, packaged, and branded the product ourselves."
+                )
+            );
+
+            foreach ( $default_stories as $story ) {
+                $post_id = wp_insert_post( array(
+                    'post_title'   => $story['title'],
+                    'post_name'    => $story['name'],
+                    'post_content' => $story['content'],
+                    'post_excerpt' => $story['excerpt'],
+                    'post_status'  => 'publish',
+                    'post_type'    => 'impact_story'
+                ) );
+
+                if ( $post_id && ! is_wp_error( $post_id ) ) {
+                    update_post_meta( $post_id, 'impact_quote', $story['quote'] );
+                    update_post_meta( $post_id, 'author_role', $story['author_role'] );
+                    update_post_meta( $post_id, 'avatar_initials', $story['avatar_initials'] );
+                }
+            }
+        }
+        update_option( 'twothirds_default_impact_stories_seeded', '1' );
     }
 }
 add_action( 'init', 'twothirds_insert_default_posts', 40 );
@@ -1590,12 +1625,7 @@ function twothirds_insert_default_campaigns() {
         return;
     }
 
-    $counts = wp_count_posts( 'campaign' );
-    $existing_total = 0;
-    if ( $counts ) {
-        $existing_total = intval( $counts->publish ) + intval( $counts->draft ) + intval( $counts->pending ) + intval( $counts->private );
-    }
-    if ( $existing_total > 0 ) {
+    if ( twothirds_count_all_posts( 'campaign' ) > 0 ) {
         update_option( 'twothirds_default_campaigns_seeded', '1' );
         return;
     }

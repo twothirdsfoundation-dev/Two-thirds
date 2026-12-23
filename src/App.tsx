@@ -238,10 +238,10 @@ const teamMembers: TeamMember[] = [
 function getClientTeamMembersSnapshot(): TeamMember[] {
   if (typeof window === "undefined") return teamMembers;
   const wpTeam = (window as TwoThirdsWindow).wpTeamMembers;
-  return Array.isArray(wpTeam) && wpTeam.length > 0 ? wpTeam : teamMembers;
+  return Array.isArray(wpTeam) ? wpTeam : teamMembers;
 }
 
-export const activeTeamMembers: TeamMember[] = (typeof window !== "undefined" && Array.isArray((window as TwoThirdsWindow).wpTeamMembers) && ((window as TwoThirdsWindow).wpTeamMembers?.length ?? 0) > 0)
+export const activeTeamMembers: TeamMember[] = (typeof window !== "undefined" && Array.isArray((window as TwoThirdsWindow).wpTeamMembers))
   ? (window as TwoThirdsWindow).wpTeamMembers!
   : teamMembers;
 
@@ -2223,6 +2223,10 @@ function TeamPage() {
               </div>
             ))}
           </div>
+        ) : sortedFlatMembers.length === 0 ? (
+          <p className="text-center text-stone-500 text-sm font-sans py-12">
+            No team members are currently listed.
+          </p>
         ) : (
           <div className="flex flex-wrap justify-center gap-8 items-stretch">
             {sortedFlatMembers.map((member, i) => (
