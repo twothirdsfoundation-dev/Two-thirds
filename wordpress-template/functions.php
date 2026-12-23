@@ -185,6 +185,12 @@ function twothirds_insert_default_team_members() {
             'role'     => 'Member',
             'bio'      => 'Architect based in Turkey, advising on eco-friendly community infrastructure projects.',
             'initials' => 'KH'
+        ),
+        array(
+            'name'     => 'Adil Bin A. V.',
+            'role'     => 'Digital Systems Architect',
+            'bio'      => 'Systems architect, designing digital platforms and technical flows for community programmes.',
+            'initials' => 'AB'
         )
     );
 

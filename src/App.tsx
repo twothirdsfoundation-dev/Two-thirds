@@ -201,6 +201,12 @@ const teamMembers = [
     role: "Member",
     bio: "Architect based in Turkey, advising on eco-friendly community infrastructure projects.",
     initials: "KH"
+  },
+  {
+    name: "Adil Bin A. V.",
+    role: "Digital Systems Architect",
+    bio: "Systems architect, designing digital platforms and technical flows for community programmes.",
+    initials: "AB"
   }
 ];
 
@@ -2050,11 +2056,11 @@ function TeamPage() {
 
       {/* Team Grid */}
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
+        <div className="flex flex-wrap justify-center gap-8 items-stretch">
           {activeTeamMembers.map((member, i) => (
             <div
               key={i}
-              className="bg-white p-8 rounded-3xl border border-stone-200/50 shadow-sm flex flex-col items-center text-center space-y-4 hover:shadow-md hover:border-stone-300 transition-all duration-300 group"
+              className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.34rem)] max-w-sm bg-white p-8 rounded-3xl border border-stone-200/50 shadow-sm flex flex-col items-center text-center space-y-4 hover:shadow-md hover:border-stone-300 transition-all duration-300 group"
             >
               {/* Member Headshot / Initials badge */}
               <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-[#155E75] flex items-center justify-center bg-stone-50 transition-transform duration-300 group-hover:scale-105 shrink-0 relative">
