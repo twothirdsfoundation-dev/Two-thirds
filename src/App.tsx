@@ -1957,14 +1957,14 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-teal-800 font-mono text-[11px] font-bold uppercase tracking-wider shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-              Community Space &bull; The Horegallu
+              Community Space
             </span>
             <h2 className="font-display font-bold text-3xl sm:text-5xl text-[#003B5C] tracking-tight leading-tight">
               Where All Threads Connect
             </h2>
             <div className="w-16 h-1 bg-[#E8935A] mx-auto rounded-full" />
             <p className="text-stone-600 text-sm sm:text-base md:text-lg leading-relaxed font-sans">
-              Inspired by the coastal tradition of the <strong className="text-stone-800 font-semibold italic">Horegallu</strong>—a resting stone bench under village shade—our Community Space is an open sanctuary where fisherfolk, students, and elders set down life&apos;s burdens, learn together, and anchor our collective future.
+              A shared neighbourhood space open to everyone in the community—built to serve as a library, a welcoming place for weekend discussions, and the local home that brings all our initiatives together.
             </p>
           </div>
 
@@ -1978,14 +1978,14 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
                   <HeartHandshake className="w-5 h-5" />
                 </div>
                 <h4 className="font-display font-bold text-lg text-[#003B5C]">
-                  The Modern Horegallu
+                  A Place to Meet &amp; Rest
                 </h4>
                 <p className="text-xs text-stone-500 leading-relaxed font-sans">
-                  A load-bearing hearth for daily laborers, fishers, and mothers to set down burdens, rest in shade, and find quiet solidarity.
+                  An open, friendly space where neighbours, parents, youth, and elders can sit together, take a break, and connect.
                 </p>
               </div>
               <div className="pt-4 mt-3 border-t border-stone-100 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700">
-                Rest &amp; Solidarity
+                Open to All
               </div>
             </div>
 
@@ -1996,14 +1996,14 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
                   <Library className="w-5 h-5" />
                 </div>
                 <h4 className="font-display font-bold text-lg text-[#003B5C]">
-                  Village Library &amp; Study
+                  Community Library
                 </h4>
                 <p className="text-xs text-stone-500 leading-relaxed font-sans">
-                  Open shelves of regional literature, STEM learning kits, and quiet desks for children lacking quiet study nooks at home.
+                  Quiet tables and shared bookshelves with school books, stories, and newspapers for students and local readers.
                 </p>
               </div>
               <div className="pt-4 mt-3 border-t border-stone-100 text-[10px] font-mono font-bold uppercase tracking-wider text-sky-700">
-                Knowledge Haven
+                Reading &amp; Study
               </div>
             </div>
 
@@ -2014,14 +2014,14 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <h4 className="font-display font-bold text-lg text-[#003B5C]">
-                  Weekend Dialogues
+                  Weekend Discussions
                 </h4>
                 <p className="text-xs text-stone-500 leading-relaxed font-sans">
-                  Weekly open-circle gatherings, youth career circles, intergenerational storytelling, and consensus for village progress.
+                  Regular weekend meetups for open talks, student sessions, and discussing neighbourhood ideas together.
                 </p>
               </div>
               <div className="pt-4 mt-3 border-t border-stone-100 text-[10px] font-mono font-bold uppercase tracking-wider text-teal-700">
-                Deliberation &amp; Circles
+                Meetups &amp; Talks
               </div>
             </div>
 
@@ -2032,14 +2032,14 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
                   <Anchor className="w-5 h-5" />
                 </div>
                 <h4 className="font-display font-bold text-lg text-[#003B5C]">
-                  Operational Anchor
+                  Home for Our Programmes
                 </h4>
                 <p className="text-xs text-stone-500 leading-relaxed font-sans">
-                  The ground station coordinating Educare supplies, women&apos;s micro-enterprise planning, and coastal emergency logistics.
+                  A shared local hub connecting Educare learning sessions, women&apos;s groups, and our community initiatives.
                 </p>
               </div>
               <div className="pt-4 mt-3 border-t border-stone-100 text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-700">
-                Action Launchpad
+                Programme Anchor
               </div>
             </div>
 
@@ -2054,11 +2054,11 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
               }}
               className="group inline-flex items-center gap-2.5 bg-primary hover:bg-primary-light text-white font-display font-bold text-xs sm:text-sm tracking-wider px-7 py-3.5 rounded-2xl transition-all shadow-md active:scale-95 uppercase cursor-pointer"
             >
-              <span>Explore The Community Space</span>
+              <span>Explore Community Space</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
             <p className="text-stone-400 text-xs mt-3 font-sans">
-              Discover our weekly rhythm, facilities, library collections, and how to get involved.
+              See what happens at the space, what facilities it holds, and how you can take part.
             </p>
           </div>
 
@@ -2707,19 +2707,10 @@ function Navbar({ currentView, setCurrentView }: NavbarProps) {
               href="#community-space"
               onClick={(e) => {
                 e.preventDefault();
-                if (currentView !== "home") {
-                  setCurrentView("home");
-                  setTimeout(() => {
-                    const el = document.getElementById("community-space");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }, 100);
-                } else {
-                  const el = document.getElementById("community-space");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }
+                setCurrentView("community-space");
                 window.location.hash = "#community-space";
               }}
-              className="hover:text-secondary transition-colors font-bold"
+              className={`hover:text-secondary transition-colors font-bold ${currentView === "community-space" ? (isScrolled ? "text-secondary border-b-2 border-secondary" : "text-[#FFB076] border-b-2 border-[#FFB076]") : ""}`}
             >
               Community Space
             </a>
@@ -2839,21 +2830,13 @@ function Navbar({ currentView, setCurrentView }: NavbarProps) {
 
               <a
                 href="#community-space"
-                onClick={() => {
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentView("community-space");
                   setIsMobileMenuOpen(false);
-                  if (currentView !== "home") {
-                    setCurrentView("home");
-                    setTimeout(() => {
-                      const el = document.getElementById("community-space");
-                      if (el) el.scrollIntoView({ behavior: "smooth" });
-                    }, 100);
-                  } else {
-                    const el = document.getElementById("community-space");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }
                   window.location.hash = "#community-space";
                 }}
-                className="py-2 border-b border-stone-100 hover:text-secondary"
+                className={`py-2 border-b border-stone-100 hover:text-secondary ${currentView === "community-space" ? "font-bold text-secondary" : ""}`}
               >
                 Community Space
               </a>
@@ -3326,30 +3309,30 @@ interface CommunitySpacePageProps {
 function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
   const weeklyRhythm = [
     {
-      time: "Daily • 8:00 AM – 8:00 PM",
-      title: "Open Community Library & Study Desks",
-      desc: "Full open access to bookshelves, curated local archives, daily regional newspapers, Wi-Fi connectivity, and cool drinking water for study and quiet reading.",
-      tag: "All Day",
+      time: "Weekdays & Weekends",
+      title: "Open Library & Study Space",
+      desc: "Open access to books, newspapers, and quiet study tables for students, youth preparing for exams, and anyone in the neighbourhood who wants to read.",
+      tag: "Library",
       accent: "bg-sky-50 text-sky-700 border-sky-200"
     },
     {
-      time: "Mon – Fri • 4:30 PM – 7:30 PM",
-      title: "Educare Guided Learning & Mentorship",
-      desc: "Quiet homework supervision, guided reading aloud circles, foundational science experiments, and digital tablet access for coastal school children.",
+      time: "Weekday Evenings",
+      title: "Educare Learning Sessions",
+      desc: "After-school homework help, reading practice, and small-group mentoring sessions led by teachers and local volunteers.",
       tag: "Evenings",
       accent: "bg-amber-50 text-amber-700 border-amber-200"
     },
     {
-      time: "Saturdays • 3:00 PM – 6:00 PM",
-      title: "Youth Climate Circles & Creative Labs",
-      desc: "Interactive workshops on marine ecology, ocean plastic reduction, career mentorship, spoken-word storytelling, and documentary film screenings.",
+      time: "Saturdays",
+      title: "Youth & Student Meetups",
+      desc: "Practical workshops, career chats, reading groups, and local environmental activities for school and college youth.",
       tag: "Saturdays",
       accent: "bg-teal-50 text-teal-700 border-teal-200"
     },
     {
-      time: "Sundays • 10:00 AM – 1:00 PM",
-      title: "The Horegallu Hearth: Intergenerational Dialogues",
-      desc: "Village elders, fisherfolk, and women's self-help groups gather for storytelling, mutual support, community concern resolution, and co-creating initiatives.",
+      time: "Sundays",
+      title: "Weekend Community Discussions",
+      desc: "Open discussions where neighbours, parents, women's groups, and elders sit together to talk about community needs and plan activities.",
       tag: "Sundays",
       accent: "bg-indigo-50 text-indigo-700 border-indigo-200"
     }
@@ -3358,33 +3341,33 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
   const amenities = [
     {
       icon: BookOpen,
-      title: "Curated Open Library",
-      desc: "Literature in Malayalam & English, school textbooks, entrance exam resources, and children's picture books."
+      title: "Community Library",
+      desc: "Books in Malayalam and English, school textbooks, children's stories, and daily newspapers."
     },
     {
       icon: Landmark,
-      title: "Quiet Study Desks",
-      desc: "Comfortable ergonomic seating with focused study lighting for children who lack study nooks at home."
-    },
-    {
-      icon: Sparkles,
-      title: "Digital Access & Power",
-      desc: "Solar-backed battery backup and internet-connected tablets for mentored digital literacy and research."
+      title: "Quiet Study Tables",
+      desc: "Simple desks and seating with good lighting for children who need a quiet place to study."
     },
     {
       icon: Coffee,
-      title: "Safe Rest & Tea Hearth",
-      desc: "Clean drinking water, tea station, shaded porch, and comfortable resting benches open to everyone unconditionally."
+      title: "Open Seating & Water",
+      desc: "Safe drinking water and comfortable seating where neighbours can drop in, rest, and talk."
     },
     {
       icon: Users,
-      title: "Dialogue & Circle Floor",
-      desc: "An open discussion floor equipped with whiteboards and display screens for civic and youth roundtables."
+      title: "Discussion Area",
+      desc: "Shared floor space and a whiteboard for weekend discussions, small workshops, and group meetings."
+    },
+    {
+      icon: Sparkles,
+      title: "Study Materials",
+      desc: "Notebooks, stationery, and learning kits used during Educare and weekend youth sessions."
     },
     {
       icon: Anchor,
-      title: "Field Action Launchpad",
-      desc: "Storage and operational dispatch depot for Educare materials, marine safety kits, and community health camps."
+      title: "Programme Notice Board",
+      desc: "Updates on health camps, women's group meetings, scholarships, and upcoming local events."
     }
   ];
 
@@ -3394,7 +3377,7 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
       <section className="relative h-[55vh] sm:h-[65vh] flex items-center justify-center overflow-hidden bg-[#003B5C]">
         <img
           src={coastalCommunityHero}
-          alt="Two-Thirds Community Space and Horegallu"
+          alt="Two-Thirds Community Space"
           className="absolute inset-0 w-full h-full object-cover opacity-35 filter brightness-90"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-stone-900 via-[#003B5C]/70 to-transparent" />
@@ -3407,7 +3390,7 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
             className="inline-flex items-center gap-1.5 text-secondary font-mono text-xs font-bold uppercase tracking-widest bg-white/10 px-3.5 py-1.5 rounded-full backdrop-blur-md"
           >
             <Sparkles className="w-3.5 h-3.5 text-secondary" />
-            Shoreline Sanctuary &bull; Grassroots Anchor
+            Community Space
           </motion.span>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -3429,12 +3412,12 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
             transition={{ duration: 0.8, delay: 0.4 }}
             className="text-stone-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-sans font-medium"
           >
-            The modern Horegallu where all threads of coastal life connect — an unconditional resting hearth, a vibrant village library, and an open ground for collective dialogue.
+            A shared neighbourhood space where all threads connect—built to serve as a library, a welcoming place for weekend discussions, and an anchor for our local programmes.
           </motion.p>
         </div>
       </section>
 
-      {/* 2. Philosophy & Narrative Section */}
+      {/* 2. About the Space Section */}
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-12 gap-12 items-center overflow-hidden">
         <motion.div
           initial={{ opacity: 0, x: -60 }}
@@ -3444,23 +3427,23 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
           className="md:col-span-7 space-y-6 text-left"
         >
           <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider block">
-            The Horegallu Philosophy
+            About the Space
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C] leading-tight">
-            Setting Down Burdens, Rebuilding Strength Together
+            A Shared Space Built for Everyday Community Life
           </h2>
           <p className="text-stone-700 text-sm sm:text-base leading-relaxed font-serif italic bg-white p-6 rounded-2xl border-l-4 border-primary shadow-sm">
-            &ldquo;In coastal villages across Kerala, a <em>Horegallu</em> is a horizontal stone bench erected under the deep shade of a banyan or mango tree. Weary porters, fisherfolk carrying heavy baskets, and daily travelers rest their burdens upon the stone, wipe the sweat from their brows, drink cool water from an earthen pitcher, and share unhurried words with one another. It does not carry the load for them, but it gives them the renewed strength to carry it forward.&rdquo;
+            &ldquo;Every neighbourhood benefits from a common space of its own—a welcoming room where people can read, spend time together, have open weekend discussions, and take part in initiatives that serve the community.&rdquo;
           </p>
           <p className="text-stone-600 text-sm sm:text-base leading-relaxed font-sans">
-            Along our coastlines today, families face compounding challenges: erratic weather shocks, seasonal debt, educational divides, and shrinking public commons. We believe every hamlet deserves a living, contemporary Horegallu—a physical sanctuary that is completely free, non-commercial, and open to all.
+            We are establishing this Community Space so our programmes and everyday community life have one steady home. Instead of running activities in scattered spots, everything connects in a single familiar place open to all residents.
           </p>
           <p className="text-stone-600 text-sm sm:text-base leading-relaxed font-sans">
-            Here, every thread of community life gathers under one roof: school students studying late into the evening, women&apos;s co-operatives planning sustainable enterprises, village elders passing down oral marine wisdom, and our team coordinating frontline field operations.
+            During the week, students drop by to study and borrow books. On weekends, neighbours, youth, and women&apos;s groups use the space to meet, discuss local ideas, and anchor our education, livelihood, health, and environment activities.
           </p>
         </motion.div>
 
-        {/* Space Impact Metrics Card */}
+        {/* Space Overview Card */}
         <motion.div
           initial={{ opacity: 0, x: 60 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -3469,66 +3452,66 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
           className="md:col-span-5 bg-white p-8 rounded-3xl border border-stone-200/60 shadow-lg space-y-6 text-left"
         >
           <h3 className="font-display font-bold text-lg text-primary border-b border-stone-100 pb-3">
-            Hearth Highlights
+            At a Glance
           </h3>
-          <div className="grid grid-cols-2 gap-6">
-            <div>
-              <span className="block font-display font-extrabold text-3xl text-secondary">
-                <CountUp target={1200} suffix="+" />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <span className="block font-display font-bold text-base text-[#003B5C]">
+                Open to All
               </span>
-              <span className="text-xs font-mono uppercase tracking-wider text-stone-500 font-bold block mt-1">
-                Books in Library
-              </span>
-            </div>
-            <div>
-              <span className="block font-display font-extrabold text-3xl text-primary">
-                <CountUp target={100} suffix="%" />
-              </span>
-              <span className="text-xs font-mono uppercase tracking-wider text-stone-500 font-bold block mt-1">
-                Free &amp; Open Access
+              <span className="text-xs text-stone-500 font-sans block mt-1">
+                Free and welcoming to everyone nearby
               </span>
             </div>
-            <div>
-              <span className="block font-display font-extrabold text-3xl text-primary">
-                <CountUp target={4} suffix="/wk" />
+            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <span className="block font-display font-bold text-base text-[#003B5C]">
+                Library Access
               </span>
-              <span className="text-xs font-mono uppercase tracking-wider text-stone-500 font-bold block mt-1">
-                Dialogue Circles
+              <span className="text-xs text-stone-500 font-sans block mt-1">
+                Books, newspapers, and study tables
               </span>
             </div>
-            <div>
-              <span className="block font-display font-extrabold text-3xl text-secondary">
-                <CountUp target={500} suffix="+" />
+            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <span className="block font-display font-bold text-base text-[#003B5C]">
+                Weekend Talks
               </span>
-              <span className="text-xs font-mono uppercase tracking-wider text-stone-500 font-bold block mt-1">
-                Monthly Visitors
+              <span className="text-xs text-stone-500 font-sans block mt-1">
+                Casual meetups and group discussions
+              </span>
+            </div>
+            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <span className="block font-display font-bold text-base text-[#003B5C]">
+                Programme Base
+              </span>
+              <span className="text-xs text-stone-500 font-sans block mt-1">
+                Shared anchor for all our initiatives
               </span>
             </div>
           </div>
           <div className="pt-4 border-t border-stone-100">
             <span className="text-[11px] font-mono text-stone-500 uppercase tracking-widest block font-bold mb-1">
-              Core Principles
+              Simple Promise
             </span>
             <p className="text-xs text-stone-600 leading-relaxed font-sans">
-              No fees, no registration barriers, unconditional dignity. Open to every child, elder, worker, and changemaker along the shoreline.
+              No entry fees, no formalities—just a friendly, open room for students, families, and community groups to use together.
             </p>
           </div>
         </motion.div>
       </section>
 
-      {/* 3. Four Core Pillars Detailed Showcase */}
+      {/* 3. Four Core Pillars Showcase */}
       <section className="py-20 bg-stone-100/60 border-y border-stone-200/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider">
-              Operational Functions
+              How It Helps
             </span>
             <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C]">
-              The Four Anchors of the Space
+              Four Roles of the Community Space
             </h2>
             <div className="w-16 h-1 bg-secondary mx-auto rounded-full" />
             <p className="text-stone-600 text-sm sm:text-base font-sans">
-              How the Community Space fulfills its promise as a load-bearing anchor for the village.
+              A practical, welcoming space designed around resting, reading, meeting, and running local programmes.
             </p>
           </div>
 
@@ -3539,23 +3522,23 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
                 <HeartHandshake className="w-6 h-6" />
               </div>
               <h3 className="font-display font-bold text-2xl text-[#003B5C]">
-                1. The Modern Horegallu (Rest &amp; Solidarity)
+                1. A Place to Meet &amp; Rest
               </h3>
               <p className="text-stone-600 text-sm leading-relaxed font-sans">
-                A public living room where physical and psychological burdens can be set down without transaction. Daily wage laborers returning from fishing harbors, headload workers, and mothers find shaded seating, clean drinking water, and unconditional companionship.
+                A simple, welcoming room for the neighbourhood. Workers, parents, elders, and young people can drop in to sit, have drinking water, take a break from the day, and spend time with neighbours.
               </p>
               <ul className="space-y-2 pt-2 text-xs text-stone-600 font-sans">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Safe, shaded common room open to daily laborers and elders</span>
+                  <span>Comfortable seating open to everyone in the area</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Intergenerational mentorship sharing coastal folklore &amp; ocean navigation lore</span>
+                  <span>Clean drinking water and a friendly place to take a break</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Zero commercial gatekeeping or entry fees of any kind</span>
+                  <span>Open entry with no fees or membership barriers</span>
                 </li>
               </ul>
             </div>
@@ -3566,23 +3549,23 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
                 <Library className="w-6 h-6" />
               </div>
               <h3 className="font-display font-bold text-2xl text-[#003B5C]">
-                2. Community Library &amp; Study Hearth
+                2. Community Library &amp; Study Room
               </h3>
               <p className="text-stone-600 text-sm leading-relaxed font-sans">
-                A quiet, light-filled knowledge sanctuary for village children whose homes lack dedicated study tables or quiet space. Stocked with curated literature, reference books, regional poetry, and digital learning devices.
+                A quiet room where children and adults can read freely and study in peace. Many homes do not have dedicated study space, so the room provides tables, good lighting, and shared books.
               </p>
               <ul className="space-y-2 pt-2 text-xs text-stone-600 font-sans">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Open-access lending library spanning Malayalam &amp; English literature</span>
+                  <span>Books in Malayalam &amp; English along with daily newspapers</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Evening guided study desks with solar battery lighting during grid cuts</span>
+                  <span>Quiet study desks for homework and exam preparation</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Mentored digital literacy station with tablets and educational apps</span>
+                  <span>Easy book borrowing open to students and local residents</span>
                 </li>
               </ul>
             </div>
@@ -3593,23 +3576,23 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
                 <MessageSquare className="w-6 h-6" />
               </div>
               <h3 className="font-display font-bold text-2xl text-[#003B5C]">
-                3. Weekend Dialogue Circles &amp; Civic Voice
+                3. Weekend Discussions &amp; Meetups
               </h3>
               <p className="text-stone-600 text-sm leading-relaxed font-sans">
-                A weekly gathering floor where village voices directly shape local priorities. Sunday townhalls, youth eco-clubs, and women&apos;s self-help circles deliberate on sustainable fishing, beach cleanliness, and social welfare in open circles.
+                On weekends, the room turns into a shared meetup spot for open conversations, youth discussions, reading circles, and community gatherings where people exchange ideas and share concerns.
               </p>
               <ul className="space-y-2 pt-2 text-xs text-stone-600 font-sans">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Weekly community circles for democratic, non-partisan problem-solving</span>
+                  <span>Regular weekend discussions on topics that matter locally</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Women&apos;s micro-enterprise planning and financial literacy brainstorms</span>
+                  <span>Youth meetups, career chats, and skill-sharing workshops</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Youth debates, career mentoring sessions, and marine documentary screenings</span>
+                  <span>A comfortable spot for women&apos;s groups and parents to meet</span>
                 </li>
               </ul>
             </div>
@@ -3620,23 +3603,23 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
                 <Anchor className="w-6 h-6" />
               </div>
               <h3 className="font-display font-bold text-2xl text-[#003B5C]">
-                4. Operational Anchor &amp; Dispatch Hub
+                4. Anchor for Our Initiatives
               </h3>
               <p className="text-stone-600 text-sm leading-relaxed font-sans">
-                The physical nerve center anchoring all Two-Thirds Community Foundation programs. It houses Educare classroom curriculum kits, women&apos;s handicraft materials, and emergency coastal safety gear.
+                All of our local programmes connect through this space. Educare sessions, health awareness talks, women&apos;s group meetings, and environmental workshops can be coordinated here.
               </p>
               <ul className="space-y-2 pt-2 text-xs text-stone-600 font-sans">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Dispatch depot for Educare packs, scholastic awards &amp; science materials</span>
+                  <span>Shared base for Educare study support and student mentoring</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Marine weather bulletin board, life jacket depot &amp; first-aid medical station</span>
+                  <span>Meeting point for Women&apos;s Empowerment and livelihood groups</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Co-working base for local frontline fellows, student interns, and volunteers</span>
+                  <span>Local coordination point for health camps and coastal activities</span>
                 </li>
               </ul>
             </div>
@@ -3644,18 +3627,18 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
         </div>
       </section>
 
-      {/* 4. Weekly Rhythm Matrix */}
+      {/* 4. Weekly Activities Matrix */}
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider">
-            Living Schedule
+            Weekly Activities
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C]">
-            A Week at the Horegallu
+            How the Space Is Used
           </h2>
           <div className="w-16 h-1 bg-secondary mx-auto rounded-full" />
           <p className="text-stone-600 text-sm sm:text-base font-sans">
-            How our community space breathes life into the neighborhood through structured morning, evening, and weekend gatherings.
+            Simple weekday and weekend routines that keep the space active for students, families, and local groups.
           </p>
         </div>
 
@@ -3691,14 +3674,14 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider">
-              Space Infrastructure
+              Facilities
             </span>
             <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C]">
               What You Will Find Inside
             </h2>
             <div className="w-16 h-1 bg-secondary mx-auto rounded-full" />
             <p className="text-stone-600 text-sm sm:text-base font-sans">
-              Thoughtfully curated amenities designed for safety, dignity, learning, and comfortable community fellowship.
+              Practical basics arranged so students, families, and community groups feel comfortable here.
             </p>
           </div>
 
@@ -3732,31 +3715,31 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
       <section className="py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-8">
         <div className="space-y-3">
           <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider block">
-            Visiting &amp; Common Values
+            Shared Understanding
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C]">
-            The Ethos of the Hearth
+            How We Keep the Space Welcoming
           </h2>
           <div className="w-16 h-1 bg-secondary mx-auto rounded-full" />
         </div>
 
         <div className="grid sm:grid-cols-3 gap-6 text-left">
           <div className="bg-white p-6 rounded-2xl border border-stone-200/80 shadow-xs space-y-2">
-            <h4 className="font-display font-bold text-sm text-[#003B5C]">1. Free for All</h4>
+            <h4 className="font-display font-bold text-sm text-[#003B5C]">1. Open to Everyone</h4>
             <p className="text-xs text-stone-600 leading-relaxed font-sans">
-              No entry tickets, memberships, or caste, gender, or religious exclusions. The space is common property of the community.
+              No entry fees or special permissions. Anyone in the community is welcome regardless of age or background.
             </p>
           </div>
           <div className="bg-white p-6 rounded-2xl border border-stone-200/80 shadow-xs space-y-2">
             <h4 className="font-display font-bold text-sm text-[#003B5C]">2. Mutual Respect</h4>
             <p className="text-xs text-stone-600 leading-relaxed font-sans">
-              Quiet voices during study hours, open ears during Sunday circles. We listen generously and speak with kindness.
+              We keep the space quiet during study hours and listen politely during weekend discussions.
             </p>
           </div>
           <div className="bg-white p-6 rounded-2xl border border-stone-200/80 shadow-xs space-y-2">
-            <h4 className="font-display font-bold text-sm text-[#003B5C]">3. Collective Care</h4>
+            <h4 className="font-display font-bold text-sm text-[#003B5C]">3. Cared For Together</h4>
             <p className="text-xs text-stone-600 leading-relaxed font-sans">
-              Every book returned safely to its shelf, every cup washed, every corner kept clean by those who use it.
+              Every book is returned to the shelf and the room is kept clean by the people who use it.
             </p>
           </div>
         </div>
@@ -3768,13 +3751,13 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
           <div className="absolute top-0 right-0 w-80 h-80 bg-teal-400/10 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 max-w-2xl mx-auto space-y-4">
             <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#2DD4BF]">
-              Be Part of the Hearth
+              Join In or Support
             </span>
             <h3 className="font-display font-bold text-3xl sm:text-4xl text-white">
-              Contribute Books, Host a Circle, or Volunteer
+              Contribute Books, Host a Discussion, or Volunteer
             </h3>
             <p className="text-stone-300 text-sm leading-relaxed font-sans">
-              Whether you want to donate children&apos;s books, teach evening robotics, mentor a student, or simply come by for a cup of tea and conversation—our doors are open.
+              Whether you would like to donate books, mentor students, lead a weekend talk, or simply stop by—our doors are open.
             </p>
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
               <a
