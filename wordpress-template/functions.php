@@ -947,18 +947,18 @@ add_action( 'init', 'twothirds_insert_default_posts', 40 );
 
 /**
  * ============================================================================
- * CROWDFUNDING CAMPAIGNS CPT & RAZORPAY CONFIGURATION MENU
+ * CAMPAIGNS CPT & RAZORPAY CONFIGURATION MENU
  * ============================================================================
  */
 
 /**
- * Register Crowdfunding Campaigns Custom Post Type ("Crowdfunding" Menu)
+ * Register Campaigns Custom Post Type ("Campaigns" Menu)
  */
 function twothirds_register_campaign_cpt() {
     $labels = array(
-        'name'               => _x( 'Crowdfunding', 'post type general name' ),
+        'name'               => _x( 'Campaigns', 'post type general name' ),
         'singular_name'      => _x( 'Campaign', 'post type singular name' ),
-        'menu_name'          => _x( 'Crowdfunding', 'admin menu' ),
+        'menu_name'          => _x( 'Campaigns', 'admin menu' ),
         'name_admin_bar'     => _x( 'Campaign', 'add new on admin bar' ),
         'add_new'            => _x( 'Add New Campaign', 'campaign' ),
         'add_new_item'       => __( 'Add New Campaign' ),
@@ -1036,7 +1036,7 @@ function twothirds_campaign_meta_box_callback( $post ) {
     echo '<tr>';
     echo '<th><label for="campaign_razorpay_button_id">' . esc_html__( 'Razorpay Payment Button ID' ) . '</label></th>';
     echo '<td><input type="text" id="campaign_razorpay_button_id" name="campaign_razorpay_button_id" value="' . esc_attr( $button_id ) . '" class="regular-text code" placeholder="e.g. pl_XXXXXXXXXXXXXX" />';
-    echo '<p class="description">' . esc_html__( 'Paste the Payment Button ID (starts with pl_) from your Razorpay Dashboard (Donations template). Leave blank to fall back to the global Default Payment Button ID in Crowdfunding → Razorpay Settings' ) . ( $default_btn ? ' (currently: <code>' . esc_html( $default_btn ) . '</code>)' : '' ) . '.</p></td>';
+    echo '<p class="description">' . esc_html__( 'Paste the Payment Button ID (starts with pl_) from your Razorpay Dashboard (Donations template). Leave blank to fall back to the global Default Payment Button ID in Campaigns → Razorpay Settings' ) . ( $default_btn ? ' (currently: <code>' . esc_html( $default_btn ) . '</code>)' : '' ) . '.</p></td>';
     echo '</tr>';
 
     echo '<tr>';
@@ -1053,7 +1053,7 @@ function twothirds_campaign_meta_box_callback( $post ) {
     echo '<tr>';
     echo '<th><label for="campaign_raised_amount">' . esc_html__( 'Amount Raised So Far (₹)' ) . '</label></th>';
     echo '<td><input type="number" min="0" step="1" id="campaign_raised_amount" name="campaign_raised_amount" value="' . esc_attr( '' !== $raised_amount ? $raised_amount : '0' ) . '" class="regular-text" />';
-    echo '<p class="description">' . esc_html__( 'Edit manually anytime, or enable the Razorpay Webhook in Crowdfunding → Razorpay Settings to auto-increment on captured donations.' ) . '</p></td>';
+    echo '<p class="description">' . esc_html__( 'Edit manually anytime, or enable the Razorpay Webhook in Campaigns → Razorpay Settings to auto-increment on captured donations.' ) . '</p></td>';
     echo '</tr>';
 
     echo '<tr>';
@@ -1156,7 +1156,7 @@ function twothirds_save_campaign_meta( $post_id ) {
 add_action( 'save_post', 'twothirds_save_campaign_meta' );
 
 /**
- * Custom Admin Columns in Crowdfunding -> All Campaigns
+ * Custom Admin Columns in Campaigns -> All Campaigns
  */
 function twothirds_campaign_admin_columns( $columns ) {
     $new_columns = array();
@@ -1197,12 +1197,12 @@ function twothirds_campaign_admin_column_content( $column, $post_id ) {
 add_action( 'manage_campaign_posts_custom_column', 'twothirds_campaign_admin_column_content', 10, 2 );
 
 /**
- * Add Submenu Page: Crowdfunding -> Razorpay Settings
+ * Add Submenu Page: Campaigns -> Razorpay Settings
  */
 function twothirds_register_razorpay_submenu() {
     add_submenu_page(
         'edit.php?post_type=campaign',
-        __( 'Razorpay & Crowdfunding Settings' ),
+        __( 'Razorpay & Campaign Settings' ),
         __( 'Razorpay Settings' ),
         'manage_options',
         'twothirds-razorpay-settings',
@@ -1245,7 +1245,7 @@ function twothirds_sanitize_razorpay_mode( $value ) {
 }
 
 /**
- * Register Settings API fields for Crowdfunding -> Razorpay Settings
+ * Register Settings API fields for Campaigns -> Razorpay Settings
  */
 function twothirds_register_razorpay_settings() {
     register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_enabled', array(
@@ -1281,7 +1281,7 @@ function twothirds_register_razorpay_settings() {
     register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_badge', array(
         'type'              => 'string',
         'sanitize_callback' => 'sanitize_text_field',
-        'default'           => 'Community Crowdfunding',
+        'default'           => 'Active Campaigns',
     ) );
     register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_title', array(
         'type'              => 'string',
@@ -1311,9 +1311,9 @@ function twothirds_register_razorpay_settings() {
 
     add_settings_section(
         'twothirds_crowdfunding_display_section',
-        __( 'Main Page Crowdfunding Section Display' ),
+        __( 'Main Page Campaigns Section Display' ),
         function () {
-            echo '<p>' . esc_html__( 'Control how the crowdfunding section appears on the homepage. Individual campaigns are managed under Crowdfunding → All Campaigns.' ) . '</p>';
+            echo '<p>' . esc_html__( 'Control how the campaigns section appears on the homepage. Individual campaigns are managed under Campaigns → All Campaigns.' ) . '</p>';
         },
         'twothirds-razorpay-settings'
     );
@@ -1365,11 +1365,14 @@ function twothirds_field_razorpay_webhook_secret() {
 
 function twothirds_field_crowdfunding_enabled() {
     $enabled = get_option( 'twothirds_crowdfunding_enabled', '1' );
-    echo '<label><input type="checkbox" name="twothirds_crowdfunding_enabled" value="1" ' . checked( $enabled, '1', false ) . ' /> ' . esc_html__( 'Display the Crowdfunding Campaigns section on the main page' ) . '</label>';
+    echo '<label><input type="checkbox" name="twothirds_crowdfunding_enabled" value="1" ' . checked( $enabled, '1', false ) . ' /> ' . esc_html__( 'Display the Active Campaigns section on the main page' ) . '</label>';
 }
 
 function twothirds_field_crowdfunding_badge() {
-    $val = get_option( 'twothirds_crowdfunding_badge', 'Community Crowdfunding' );
+    $val = get_option( 'twothirds_crowdfunding_badge', 'Active Campaigns' );
+    if ( 'Community Crowdfunding' === $val ) {
+        $val = 'Active Campaigns';
+    }
     echo '<input type="text" name="twothirds_crowdfunding_badge" value="' . esc_attr( $val ) . '" class="regular-text" />';
 }
 
@@ -1384,7 +1387,7 @@ function twothirds_field_crowdfunding_subtitle() {
 }
 
 /**
- * Render the Crowdfunding -> Razorpay Settings Admin Page
+ * Render the Campaigns -> Razorpay Settings Admin Page
  */
 function twothirds_razorpay_settings_page_html() {
     if ( ! current_user_can( 'manage_options' ) ) {
@@ -1401,7 +1404,7 @@ function twothirds_razorpay_settings_page_html() {
     $all_camps_url = admin_url( 'edit.php?post_type=campaign' );
     ?>
     <div class="wrap">
-        <h1><?php echo esc_html__( 'Razorpay & Crowdfunding Settings' ); ?></h1>
+        <h1><?php echo esc_html__( 'Razorpay & Campaign Settings' ); ?></h1>
         <?php settings_errors(); ?>
 
         <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid #003B5C;padding:16px 20px;margin:16px 0;max-width:960px;">
@@ -1436,8 +1439,8 @@ function twothirds_razorpay_settings_page_html() {
             <h2 style="margin-top:0;"><?php echo esc_html__( 'How to Set Up Razorpay Payment Buttons & Live Progress Sync' ); ?></h2>
             <ol style="line-height:1.7;">
                 <li><?php echo esc_html__( 'In your Razorpay Dashboard, open Payment Products → Payment Button → Create Payment Button (choose "Donations" template and enable 80G Receipts with PAN & Address fields).' ); ?></li>
-                <li><?php echo esc_html__( 'Copy the Payment Button ID (starts with pl_...) and paste it into the "Default Payment Button ID" field above, or paste a unique Button ID on each campaign under Crowdfunding → All Campaigns.' ); ?></li>
-                <li><?php echo esc_html__( 'To add a new crowdfunding campaign anytime, go to Crowdfunding → Add New Campaign, set its Title, Description, Featured Image, Goal Amount, and Razorpay Button ID, and click Publish.' ); ?></li>
+                <li><?php echo esc_html__( 'Copy the Payment Button ID (starts with pl_...) and paste it into the "Default Payment Button ID" field above, or paste a unique Button ID on each campaign under Campaigns → All Campaigns.' ); ?></li>
+                <li><?php echo esc_html__( 'To add a new campaign anytime, go to Campaigns → Add New Campaign, set its Title, Description, Featured Image, Goal Amount, and Razorpay Button ID, and click Publish.' ); ?></li>
                 <li>
                     <?php echo esc_html__( '(Optional) For automatic live goal progress updates when donations succeed, add this Webhook URL in Razorpay Settings → Webhooks and subscribe to payment.captured:' ); ?>
                     <br /><code style="display:inline-block;margin-top:6px;padding:6px 10px;background:#f6f7f7;"><?php echo esc_html( $webhook_url ); ?></code>
@@ -1580,7 +1583,7 @@ function twothirds_handle_razorpay_webhook( WP_REST_Request $request ) {
 }
 
 /**
- * Seed Default Crowdfunding Campaigns Once on First Setup
+ * Seed Default Campaigns Once on First Setup
  */
 function twothirds_insert_default_campaigns() {
     if ( get_option( 'twothirds_default_campaigns_seeded' ) ) {

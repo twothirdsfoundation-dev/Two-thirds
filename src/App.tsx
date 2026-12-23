@@ -331,7 +331,7 @@ const defaultRazorpayConfig: RazorpayConfig = {
   mode: "test",
   keyId: "",
   defaultButtonId: "",
-  badge: "Community Crowdfunding",
+  badge: "Active Campaigns",
   title: "Fuel Grassroots Coastal Change",
   subtitle:
     "Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption."
@@ -500,7 +500,7 @@ function getClientRazorpayConfigSnapshot(): RazorpayConfig {
   return cachedRazorpayConfig;
 }
 
-function CrowdfundingSection({ setCurrentView }: { setCurrentView: (view: string) => void }) {
+function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) => void }) {
   const campaigns = useSyncExternalStore(
     subscribeNoop,
     getClientCampaignsSnapshot,
@@ -537,7 +537,8 @@ function CrowdfundingSection({ setCurrentView }: { setCurrentView: (view: string
   const totalSupporters = campaigns.reduce((sum, c) => sum + (Number(c.donorCount) || 0), 0);
 
   return (
-    <section id="crowdfunding" className="py-24 bg-[#FAF9F6] border-t border-stone-200/60 relative overflow-hidden z-20">
+    <section id="campaigns" className="py-24 bg-[#FAF9F6] border-t border-stone-200/60 relative overflow-hidden z-20">
+      <span id="crowdfunding" className="sr-only" aria-hidden="true" />
       {/* Subtle Coastal Accents */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(0,59,92,0.04),transparent_70%)] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(20,184,166,0.05),transparent_70%)] pointer-events-none" />
@@ -547,7 +548,7 @@ function CrowdfundingSection({ setCurrentView }: { setCurrentView: (view: string
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FBF0EC] text-[#B24C35] border border-[#B24C35]/15 font-mono text-[11px] font-bold uppercase tracking-wider">
             <Heart className="w-3.5 h-3.5 fill-current" />
-            {razorpayConfig.badge || "Community Crowdfunding"}
+            {razorpayConfig.badge || "Active Campaigns"}
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C] tracking-tight">
             {razorpayConfig.title || "Fuel Grassroots Coastal Change"}
@@ -2023,12 +2024,12 @@ function GetInvolvedPage() {
           </div>
         </div>
 
-        {/* Mode 4: Crowdfunding Campaigns */}
+        {/* Mode 4: Active Campaigns */}
         <div className="bg-gradient-to-br from-[#003B5C] to-[#02253A] rounded-3xl p-8 sm:p-10 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 text-[#2DD4BF] font-mono text-[11px] font-bold uppercase tracking-widest">
               <Heart className="w-3.5 h-3.5 fill-current" />
-              Crowdfunding &amp; Direct Support
+              Active Campaigns &amp; Direct Support
             </span>
             <h3 className="font-display font-bold text-2xl sm:text-3xl text-white">
               Contribute to Our Active Grassroots Campaigns
@@ -2038,7 +2039,7 @@ function GetInvolvedPage() {
             </p>
           </div>
           <a
-            href="#crowdfunding"
+            href="#campaigns"
             className="inline-flex items-center gap-2 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#00263C] font-display font-bold text-xs tracking-wider px-6 py-3.5 rounded-xl transition-all shadow-md uppercase shrink-0"
           >
             <span>View Campaigns</span>
@@ -3174,8 +3175,8 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
         </div>
       </section>
 
-      {/* 6.5. Crowdfunding Campaigns Section */}
-      <CrowdfundingSection setCurrentView={setCurrentView} />
+      {/* 6.5. Active Campaigns Section */}
+      <CampaignsSection setCurrentView={setCurrentView} />
 
       {/* 7. Field Diaries (Blog Section) */}
       <section id="blog-preview" className="py-24 bg-stone-100/50 border-t border-stone-200/40 relative overflow-hidden">
@@ -3609,24 +3610,24 @@ function Navbar({ currentView, setCurrentView }: NavbarProps) {
             </a>
 
             <a
-              href="#crowdfunding"
+              href="#campaigns"
               onClick={(e) => {
                 e.preventDefault();
                 if (currentView !== "home") {
                   setCurrentView("home");
                   setTimeout(() => {
-                    const el = document.getElementById("crowdfunding");
+                    const el = document.getElementById("campaigns");
                     if (el) el.scrollIntoView({ behavior: "smooth" });
                   }, 100);
                 } else {
-                  const el = document.getElementById("crowdfunding");
+                  const el = document.getElementById("campaigns");
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }
-                window.location.hash = "#crowdfunding";
+                window.location.hash = "#campaigns";
               }}
               className="hover:text-secondary transition-colors font-bold"
             >
-              Crowdfunding
+              Campaigns
             </a>
 
             <a
@@ -3745,25 +3746,25 @@ function Navbar({ currentView, setCurrentView }: NavbarProps) {
               </a>
 
               <a
-                href="#crowdfunding"
+                href="#campaigns"
                 onClick={(e) => {
                   e.preventDefault();
                   setIsMobileMenuOpen(false);
                   if (currentView !== "home") {
                     setCurrentView("home");
                     setTimeout(() => {
-                      const el = document.getElementById("crowdfunding");
+                      const el = document.getElementById("campaigns");
                       if (el) el.scrollIntoView({ behavior: "smooth" });
                     }, 100);
                   } else {
-                    const el = document.getElementById("crowdfunding");
+                    const el = document.getElementById("campaigns");
                     if (el) el.scrollIntoView({ behavior: "smooth" });
                   }
-                  window.location.hash = "#crowdfunding";
+                  window.location.hash = "#campaigns";
                 }}
                 className="py-2 border-b border-stone-100 hover:text-secondary"
               >
-                Crowdfunding
+                Campaigns
               </a>
 
               <a
@@ -4883,7 +4884,7 @@ export default function App({ initialView = "home" }: { initialView?: string }) 
             <div className="grid gap-2 text-xs">
               <a href="#about-us" onClick={() => setCurrentView("about-us")} className="text-stone-400 hover:text-secondary transition-colors">About Us</a>
               <a href="#community-space" onClick={() => setCurrentView("community-space")} className="text-stone-400 hover:text-secondary transition-colors">Community Space</a>
-              <a href="#crowdfunding" onClick={() => { setCurrentView("home"); window.location.hash = "#crowdfunding"; }} className="text-stone-400 hover:text-secondary transition-colors">Crowdfunding</a>
+              <a href="#campaigns" onClick={() => { setCurrentView("home"); window.location.hash = "#campaigns"; }} className="text-stone-400 hover:text-secondary transition-colors">Campaigns</a>
               <a href="#get-involved" onClick={() => setCurrentView("get-involved")} className="text-stone-400 hover:text-secondary transition-colors">Get Involved</a>
               <a href="#programs" onClick={() => { setCurrentView("home"); window.location.hash = "#programs"; }} className="text-stone-400 hover:text-secondary transition-colors">Strategic Focus Areas</a>
               <a href="#team" onClick={() => setCurrentView("team")} className="text-stone-400 hover:text-secondary transition-colors">Meet the Team</a>

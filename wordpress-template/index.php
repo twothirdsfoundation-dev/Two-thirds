@@ -211,12 +211,16 @@
     ];
 
     window.wpRazorpayConfig = <?php
+        $badge_opt = get_option('twothirds_crowdfunding_badge', 'Active Campaigns');
+        if ('' === $badge_opt || 'Community Crowdfunding' === $badge_opt) {
+            $badge_opt = 'Active Campaigns';
+        }
         echo wp_json_encode(array(
             'enabled'         => ('0' !== get_option('twothirds_crowdfunding_enabled', '1')),
             'mode'            => get_option('twothirds_razorpay_mode', 'test'),
             'keyId'           => get_option('twothirds_razorpay_key_id', ''),
             'defaultButtonId' => get_option('twothirds_razorpay_default_button_id', ''),
-            'badge'           => get_option('twothirds_crowdfunding_badge', 'Community Crowdfunding') ?: 'Community Crowdfunding',
+            'badge'           => $badge_opt,
             'title'           => get_option('twothirds_crowdfunding_title', 'Fuel Grassroots Coastal Change') ?: 'Fuel Grassroots Coastal Change',
             'subtitle'        => get_option('twothirds_crowdfunding_subtitle', 'Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption.') ?: 'Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption.',
         ));
