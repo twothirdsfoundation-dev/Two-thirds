@@ -122,6 +122,72 @@
         endif;
         ?>
     ];
+
+    window.wpCampaigns = [
+        <?php
+        $campaign_args = array(
+            'post_type'      => 'campaign',
+            'posts_per_page' => -1,
+            'post_status'    => 'publish',
+            'orderby'        => array('menu_order' => 'ASC', 'date' => 'DESC'),
+        );
+        $campaign_query = new WP_Query($campaign_args);
+        if ($campaign_query->have_posts()) :
+            while ($campaign_query->have_posts()) : $campaign_query->the_post();
+                $cid            = get_the_ID();
+                $button_id      = get_post_meta($cid, 'campaign_razorpay_button_id', true) ?: '';
+                $razorpay_url   = get_post_meta($cid, 'campaign_razorpay_url', true) ?: '';
+                $target_amount  = intval(get_post_meta($cid, 'campaign_target_amount', true));
+                $raised_amount  = intval(get_post_meta($cid, 'campaign_raised_amount', true));
+                $donor_count    = intval(get_post_meta($cid, 'campaign_donor_count', true));
+                $category       = get_post_meta($cid, 'campaign_category', true) ?: 'Education';
+                $timeline       = get_post_meta($cid, 'campaign_timeline', true) ?: 'Active Campaign';
+                $status         = get_post_meta($cid, 'campaign_status', true) ?: 'active';
+                $is_featured    = ('1' === get_post_meta($cid, 'campaign_featured', true));
+                $is_80g_raw     = get_post_meta($cid, 'campaign_is_80g', true);
+                $is_80g         = ('' === $is_80g_raw) ? true : ('1' === $is_80g_raw);
+                $impact_raw     = get_post_meta($cid, 'campaign_impact_items', true) ?: '';
+                $impact_items   = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $impact_raw))));
+                $full_desc      = wp_strip_all_tags(get_the_content());
+                $short_excerpt  = has_excerpt($cid) ? wp_strip_all_tags(get_the_excerpt()) : wp_trim_words($full_desc, 26, '...');
+
+                $campaign_data = array(
+                    'id'              => strval($cid),
+                    'slug'            => get_post_field('post_name', $cid) ?: sanitize_title(get_the_title()),
+                    'title'           => get_the_title(),
+                    'excerpt'         => $short_excerpt,
+                    'description'     => $full_desc ?: $short_excerpt,
+                    'category'        => $category,
+                    'timeline'        => $timeline,
+                    'status'          => $status,
+                    'isFeatured'      => $is_featured,
+                    'is80G'           => $is_80g,
+                    'targetAmount'    => $target_amount > 0 ? $target_amount : 100000,
+                    'raisedAmount'    => max(0, $raised_amount),
+                    'donorCount'      => max(0, $donor_count),
+                    'razorpayButtonId'=> $button_id,
+                    'razorpayUrl'     => $razorpay_url,
+                    'image'           => get_the_post_thumbnail_url($cid, 'full') ?: '',
+                    'impactItems'     => $impact_items,
+                );
+                echo wp_json_encode($campaign_data) . ',';
+            endwhile;
+            wp_reset_postdata();
+        endif;
+        ?>
+    ];
+
+    window.wpRazorpayConfig = <?php
+        echo wp_json_encode(array(
+            'enabled'         => ('0' !== get_option('twothirds_crowdfunding_enabled', '1')),
+            'mode'            => get_option('twothirds_razorpay_mode', 'test'),
+            'keyId'           => get_option('twothirds_razorpay_key_id', ''),
+            'defaultButtonId' => get_option('twothirds_razorpay_default_button_id', ''),
+            'badge'           => get_option('twothirds_crowdfunding_badge', 'Community Crowdfunding') ?: 'Community Crowdfunding',
+            'title'           => get_option('twothirds_crowdfunding_title', 'Fuel Grassroots Coastal Change') ?: 'Fuel Grassroots Coastal Change',
+            'subtitle'        => get_option('twothirds_crowdfunding_subtitle', 'Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption.') ?: 'Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption.',
+        ));
+    ?>;
     </script>
 
     <div id="root"></div>

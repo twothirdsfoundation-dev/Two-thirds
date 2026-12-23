@@ -667,7 +667,8 @@ function twothirds_get_or_create_category( $name ) {
 
 /**
  * Automatically insert default blog posts on activation if they don't exist
- function twothirds_insert_default_posts() {
+ */
+function twothirds_insert_default_posts() {
     // Create category safely for Field Notes
     $field_diaries_cat = twothirds_get_or_create_category( 'Field Diaries' );
 
@@ -758,4 +759,729 @@ function twothirds_get_or_create_category( $name ) {
     }
 }
 add_action( 'init', 'twothirds_insert_default_posts', 40 );
+
+/**
+ * ============================================================================
+ * CROWDFUNDING CAMPAIGNS CPT & RAZORPAY CONFIGURATION MENU
+ * ============================================================================
+ */
+
+/**
+ * Register Crowdfunding Campaigns Custom Post Type ("Crowdfunding" Menu)
+ */
+function twothirds_register_campaign_cpt() {
+    $labels = array(
+        'name'               => _x( 'Crowdfunding', 'post type general name' ),
+        'singular_name'      => _x( 'Campaign', 'post type singular name' ),
+        'menu_name'          => _x( 'Crowdfunding', 'admin menu' ),
+        'name_admin_bar'     => _x( 'Campaign', 'add new on admin bar' ),
+        'add_new'            => _x( 'Add New Campaign', 'campaign' ),
+        'add_new_item'       => __( 'Add New Campaign' ),
+        'new_item'           => __( 'New Campaign' ),
+        'edit_item'          => __( 'Edit Campaign' ),
+        'view_item'          => __( 'View Campaign' ),
+        'all_items'          => __( 'All Campaigns' ),
+        'search_items'       => __( 'Search Campaigns' ),
+        'not_found'          => __( 'No campaigns found.' ),
+        'not_found_in_trash' => __( 'No campaigns found in Trash.' )
+    );
+
+    $args = array(
+        'labels'             => $labels,
+        'public'             => true,
+        'publicly_queryable' => false,
+        'show_ui'            => true,
+        'show_in_menu'       => true,
+        'query_var'          => true,
+        'rewrite'            => array( 'slug' => 'campaign' ),
+        'capability_type'    => 'post',
+        'has_archive'        => false,
+        'hierarchical'       => false,
+        'menu_position'      => 29,
+        'menu_icon'          => 'dashicons-megaphone',
+        'supports'           => array( 'title', 'editor', 'excerpt', 'thumbnail', 'page-attributes', 'custom-fields' )
+    );
+
+    register_post_type( 'campaign', $args );
+}
+add_action( 'init', 'twothirds_register_campaign_cpt' );
+
+/**
+ * Add Meta Box for Campaign Funding & Razorpay Payment Button Settings
+ */
+function twothirds_campaign_meta_boxes() {
+    add_meta_box(
+        'campaign_razorpay_details',
+        __( 'Campaign Goal & Razorpay Configuration' ),
+        'twothirds_campaign_meta_box_callback',
+        'campaign',
+        'normal',
+        'high'
+    );
+}
+add_action( 'add_meta_boxes', 'twothirds_campaign_meta_boxes' );
+
+function twothirds_campaign_meta_box_callback( $post ) {
+    wp_nonce_field( 'twothirds_save_campaign_meta', 'twothirds_campaign_meta_nonce' );
+
+    $button_id      = get_post_meta( $post->ID, 'campaign_razorpay_button_id', true );
+    $razorpay_url   = get_post_meta( $post->ID, 'campaign_razorpay_url', true );
+    $target_amount  = get_post_meta( $post->ID, 'campaign_target_amount', true );
+    $raised_amount  = get_post_meta( $post->ID, 'campaign_raised_amount', true );
+    $donor_count    = get_post_meta( $post->ID, 'campaign_donor_count', true );
+    $category       = get_post_meta( $post->ID, 'campaign_category', true );
+    $timeline       = get_post_meta( $post->ID, 'campaign_timeline', true );
+    $status         = get_post_meta( $post->ID, 'campaign_status', true );
+    $is_featured    = get_post_meta( $post->ID, 'campaign_featured', true );
+    $is_80g_raw     = get_post_meta( $post->ID, 'campaign_is_80g', true );
+    $is_80g         = ( '' === $is_80g_raw ) ? '1' : $is_80g_raw;
+    $impact_items   = get_post_meta( $post->ID, 'campaign_impact_items', true );
+
+    $default_btn = get_option( 'twothirds_razorpay_default_button_id', '' );
+    $categories  = array( 'Education', 'Youth & Livelihood', 'Environment', "Women's Empowerment", 'Health & Relief', 'Community Space' );
+    $statuses    = array(
+        'active'    => 'Active',
+        'urgent'    => 'Urgent Priority',
+        'upcoming'  => 'Upcoming',
+        'completed' => 'Goal Reached / Completed',
+    );
+
+    echo '<table class="form-table">';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_razorpay_button_id">' . esc_html__( 'Razorpay Payment Button ID' ) . '</label></th>';
+    echo '<td><input type="text" id="campaign_razorpay_button_id" name="campaign_razorpay_button_id" value="' . esc_attr( $button_id ) . '" class="regular-text code" placeholder="e.g. pl_XXXXXXXXXXXXXX" />';
+    echo '<p class="description">' . esc_html__( 'Paste the Payment Button ID (starts with pl_) from your Razorpay Dashboard (Donations template). Leave blank to fall back to the global Default Payment Button ID in Crowdfunding → Razorpay Settings' ) . ( $default_btn ? ' (currently: <code>' . esc_html( $default_btn ) . '</code>)' : '' ) . '.</p></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_razorpay_url">' . esc_html__( 'Fallback Payment Page URL (Optional)' ) . '</label></th>';
+    echo '<td><input type="url" id="campaign_razorpay_url" name="campaign_razorpay_url" value="' . esc_url( $razorpay_url ) . '" class="regular-text" placeholder="https://pages.razorpay.com/..." />';
+    echo '<p class="description">' . esc_html__( 'Used only if no Payment Button ID is configured above or in Razorpay Settings.' ) . '</p></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_target_amount">' . esc_html__( 'Target Goal Amount (₹)' ) . '</label></th>';
+    echo '<td><input type="number" min="0" step="1" id="campaign_target_amount" name="campaign_target_amount" value="' . esc_attr( '' !== $target_amount ? $target_amount : '500000' ) . '" class="regular-text" /></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_raised_amount">' . esc_html__( 'Amount Raised So Far (₹)' ) . '</label></th>';
+    echo '<td><input type="number" min="0" step="1" id="campaign_raised_amount" name="campaign_raised_amount" value="' . esc_attr( '' !== $raised_amount ? $raised_amount : '0' ) . '" class="regular-text" />';
+    echo '<p class="description">' . esc_html__( 'Edit manually anytime, or enable the Razorpay Webhook in Crowdfunding → Razorpay Settings to auto-increment on captured donations.' ) . '</p></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_donor_count">' . esc_html__( 'Supporters / Donors Count' ) . '</label></th>';
+    echo '<td><input type="number" min="0" step="1" id="campaign_donor_count" name="campaign_donor_count" value="' . esc_attr( '' !== $donor_count ? $donor_count : '0' ) . '" class="small-text" /></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_category">' . esc_html__( 'Campaign Category' ) . '</label></th>';
+    echo '<td><select id="campaign_category" name="campaign_category">';
+    foreach ( $categories as $cat ) {
+        echo '<option value="' . esc_attr( $cat ) . '" ' . selected( $category ? $category : 'Education', $cat, false ) . '>' . esc_html( $cat ) . '</option>';
+    }
+    echo '</select></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_timeline">' . esc_html__( 'Timeline / Label' ) . '</label></th>';
+    echo '<td><input type="text" id="campaign_timeline" name="campaign_timeline" value="' . esc_attr( $timeline ) . '" class="regular-text" placeholder="e.g. Active • Goal 2026" /></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_status">' . esc_html__( 'Campaign Status' ) . '</label></th>';
+    echo '<td><select id="campaign_status" name="campaign_status">';
+    foreach ( $statuses as $key => $label ) {
+        echo '<option value="' . esc_attr( $key ) . '" ' . selected( $status ? $status : 'active', $key, false ) . '>' . esc_html( $label ) . '</option>';
+    }
+    echo '</select></td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th>' . esc_html__( 'Badges & Highlights' ) . '</th>';
+    echo '<td>';
+    echo '<label style="margin-right: 18px;"><input type="checkbox" name="campaign_featured" value="1" ' . checked( $is_featured, '1', false ) . ' /> ' . esc_html__( 'Featured Campaign' ) . '</label>';
+    echo '<label><input type="checkbox" name="campaign_is_80g" value="1" ' . checked( $is_80g, '1', false ) . ' /> ' . esc_html__( 'Show Section 80G Tax Exempt Badge' ) . '</label>';
+    echo '</td>';
+    echo '</tr>';
+
+    echo '<tr>';
+    echo '<th><label for="campaign_impact_items">' . esc_html__( 'Impact Breakdown (One Per Line)' ) . '</label></th>';
+    echo '<td><textarea id="campaign_impact_items" name="campaign_impact_items" rows="4" style="width: 100%;" placeholder="₹500 — Study kit &amp; workbooks for 1 student&#10;₹2,500 — STEM books for a coastal library&#10;₹10,000 — Digital learning tablet station">' . esc_textarea( $impact_items ) . '</textarea>';
+    echo '<p class="description">' . esc_html__( 'Each line appears as a tangible funding milestone inside the campaign card and details modal.' ) . '</p></td>';
+    echo '</tr>';
+
+    echo '</table>';
+    echo '<p class="description"><strong>Webhook Tip:</strong> To auto-track donations for this specific campaign via Razorpay Webhook, add a note in your Razorpay Payment Button with key <code>campaign_slug</code> and value <code>' . esc_html( $post->post_name ? $post->post_name : sanitize_title( $post->post_title ) ) . '</code> (or ensure its Payment Button ID matches above).</p>';
+}
+
+function twothirds_save_campaign_meta( $post_id ) {
+    if ( ! isset( $_POST['twothirds_campaign_meta_nonce'] ) || ! wp_verify_nonce( $_POST['twothirds_campaign_meta_nonce'], 'twothirds_save_campaign_meta' ) ) {
+        return;
+    }
+
+    if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+        return;
+    }
+
+    if ( 'campaign' !== get_post_type( $post_id ) ) {
+        return;
+    }
+
+    if ( ! current_user_can( 'edit_post', $post_id ) ) {
+        return;
+    }
+
+    if ( isset( $_POST['campaign_razorpay_button_id'] ) ) {
+        update_post_meta( $post_id, 'campaign_razorpay_button_id', sanitize_text_field( wp_unslash( $_POST['campaign_razorpay_button_id'] ) ) );
+    }
+    if ( isset( $_POST['campaign_razorpay_url'] ) ) {
+        update_post_meta( $post_id, 'campaign_razorpay_url', esc_url_raw( wp_unslash( $_POST['campaign_razorpay_url'] ) ) );
+    }
+    if ( isset( $_POST['campaign_target_amount'] ) ) {
+        update_post_meta( $post_id, 'campaign_target_amount', absint( $_POST['campaign_target_amount'] ) );
+    }
+    if ( isset( $_POST['campaign_raised_amount'] ) ) {
+        update_post_meta( $post_id, 'campaign_raised_amount', absint( $_POST['campaign_raised_amount'] ) );
+    }
+    if ( isset( $_POST['campaign_donor_count'] ) ) {
+        update_post_meta( $post_id, 'campaign_donor_count', absint( $_POST['campaign_donor_count'] ) );
+    }
+    if ( isset( $_POST['campaign_category'] ) ) {
+        update_post_meta( $post_id, 'campaign_category', sanitize_text_field( wp_unslash( $_POST['campaign_category'] ) ) );
+    }
+    if ( isset( $_POST['campaign_timeline'] ) ) {
+        update_post_meta( $post_id, 'campaign_timeline', sanitize_text_field( wp_unslash( $_POST['campaign_timeline'] ) ) );
+    }
+    if ( isset( $_POST['campaign_status'] ) ) {
+        $allowed_statuses = array( 'active', 'urgent', 'upcoming', 'completed' );
+        $status           = sanitize_text_field( wp_unslash( $_POST['campaign_status'] ) );
+        update_post_meta( $post_id, 'campaign_status', in_array( $status, $allowed_statuses, true ) ? $status : 'active' );
+    }
+
+    update_post_meta( $post_id, 'campaign_featured', isset( $_POST['campaign_featured'] ) ? '1' : '0' );
+    update_post_meta( $post_id, 'campaign_is_80g', isset( $_POST['campaign_is_80g'] ) ? '1' : '0' );
+
+    if ( isset( $_POST['campaign_impact_items'] ) ) {
+        update_post_meta( $post_id, 'campaign_impact_items', sanitize_textarea_field( wp_unslash( $_POST['campaign_impact_items'] ) ) );
+    }
+}
+add_action( 'save_post', 'twothirds_save_campaign_meta' );
+
+/**
+ * Custom Admin Columns in Crowdfunding -> All Campaigns
+ */
+function twothirds_campaign_admin_columns( $columns ) {
+    $new_columns = array();
+    foreach ( $columns as $key => $label ) {
+        $new_columns[ $key ] = $label;
+        if ( 'title' === $key ) {
+            $new_columns['campaign_category']  = __( 'Category' );
+            $new_columns['campaign_progress']  = __( 'Raised / Goal (₹)' );
+            $new_columns['campaign_button_id'] = __( 'Razorpay Button ID' );
+            $new_columns['campaign_status']    = __( 'Status' );
+        }
+    }
+    return $new_columns;
+}
+add_filter( 'manage_campaign_posts_columns', 'twothirds_campaign_admin_columns' );
+
+function twothirds_campaign_admin_column_content( $column, $post_id ) {
+    if ( 'campaign_category' === $column ) {
+        echo esc_html( get_post_meta( $post_id, 'campaign_category', true ) ?: 'Education' );
+    } elseif ( 'campaign_progress' === $column ) {
+        $raised = intval( get_post_meta( $post_id, 'campaign_raised_amount', true ) );
+        $target = intval( get_post_meta( $post_id, 'campaign_target_amount', true ) );
+        $pct    = $target > 0 ? min( 100, round( ( $raised / $target ) * 100 ) ) : 0;
+        echo '<strong>₹' . esc_html( number_format( $raised ) ) . '</strong> / ₹' . esc_html( number_format( $target ) ) . ' <span style="color:#666;">(' . esc_html( $pct ) . '%)</span>';
+    } elseif ( 'campaign_button_id' === $column ) {
+        $btn = get_post_meta( $post_id, 'campaign_razorpay_button_id', true );
+        if ( $btn ) {
+            echo '<code>' . esc_html( $btn ) . '</code>';
+        } else {
+            $default_btn = get_option( 'twothirds_razorpay_default_button_id', '' );
+            echo $default_btn ? '<span style="color:#2271b1;">Default: <code>' . esc_html( $default_btn ) . '</code></span>' : '<span style="color:#999;">Not configured</span>';
+        }
+    } elseif ( 'campaign_status' === $column ) {
+        $status = get_post_meta( $post_id, 'campaign_status', true ) ?: 'active';
+        echo esc_html( ucfirst( $status ) );
+    }
+}
+add_action( 'manage_campaign_posts_custom_column', 'twothirds_campaign_admin_column_content', 10, 2 );
+
+/**
+ * Add Submenu Page: Crowdfunding -> Razorpay Settings
+ */
+function twothirds_register_razorpay_submenu() {
+    add_submenu_page(
+        'edit.php?post_type=campaign',
+        __( 'Razorpay & Crowdfunding Settings' ),
+        __( 'Razorpay Settings' ),
+        'manage_options',
+        'twothirds-razorpay-settings',
+        'twothirds_razorpay_settings_page_html'
+    );
+}
+add_action( 'admin_menu', 'twothirds_register_razorpay_submenu' );
+
+/**
+ * Preserve secret options if submitted blank (unless explicit clear checkbox is checked)
+ */
+function twothirds_sanitize_key_secret( $new_value ) {
+    if ( isset( $_POST['twothirds_clear_razorpay_key_secret'] ) ) {
+        return '';
+    }
+    $trimmed = trim( sanitize_text_field( (string) $new_value ) );
+    if ( '' === $trimmed ) {
+        return get_option( 'twothirds_razorpay_key_secret', '' );
+    }
+    return $trimmed;
+}
+
+function twothirds_sanitize_webhook_secret( $new_value ) {
+    if ( isset( $_POST['twothirds_clear_razorpay_webhook_secret'] ) ) {
+        return '';
+    }
+    $trimmed = trim( sanitize_text_field( (string) $new_value ) );
+    if ( '' === $trimmed ) {
+        return get_option( 'twothirds_razorpay_webhook_secret', '' );
+    }
+    return $trimmed;
+}
+
+function twothirds_sanitize_checkbox( $value ) {
+    return ! empty( $value ) ? '1' : '0';
+}
+
+function twothirds_sanitize_razorpay_mode( $value ) {
+    return ( 'live' === $value ) ? 'live' : 'test';
+}
+
+/**
+ * Register Settings API fields for Crowdfunding -> Razorpay Settings
+ */
+function twothirds_register_razorpay_settings() {
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_enabled', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'twothirds_sanitize_checkbox',
+        'default'           => '1',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_razorpay_mode', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'twothirds_sanitize_razorpay_mode',
+        'default'           => 'test',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_razorpay_key_id', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_razorpay_key_secret', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'twothirds_sanitize_key_secret',
+        'default'           => '',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_razorpay_default_button_id', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_razorpay_webhook_secret', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'twothirds_sanitize_webhook_secret',
+        'default'           => '',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_badge', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => 'Community Crowdfunding',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_title', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => 'Fuel Grassroots Coastal Change',
+    ) );
+    register_setting( 'twothirds_razorpay_options_group', 'twothirds_crowdfunding_subtitle', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_textarea_field',
+        'default'           => 'Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption.',
+    ) );
+
+    add_settings_section(
+        'twothirds_razorpay_credentials_section',
+        __( 'Razorpay Credentials & Payment Button Defaults' ),
+        function () {
+            echo '<p>' . esc_html__( 'Configure your Razorpay account credentials and default Donations Payment Button ID. Secret keys are stored securely in WordPress options and never exposed to the browser.' ) . '</p>';
+        },
+        'twothirds-razorpay-settings'
+    );
+
+    add_settings_field( 'twothirds_razorpay_mode', __( 'Environment Mode' ), 'twothirds_field_razorpay_mode', 'twothirds-razorpay-settings', 'twothirds_razorpay_credentials_section' );
+    add_settings_field( 'twothirds_razorpay_key_id', __( 'Razorpay Key ID' ), 'twothirds_field_razorpay_key_id', 'twothirds-razorpay-settings', 'twothirds_razorpay_credentials_section' );
+    add_settings_field( 'twothirds_razorpay_key_secret', __( 'Razorpay Key Secret' ), 'twothirds_field_razorpay_key_secret', 'twothirds-razorpay-settings', 'twothirds_razorpay_credentials_section' );
+    add_settings_field( 'twothirds_razorpay_default_button_id', __( 'Default Payment Button ID' ), 'twothirds_field_razorpay_default_button_id', 'twothirds-razorpay-settings', 'twothirds_razorpay_credentials_section' );
+    add_settings_field( 'twothirds_razorpay_webhook_secret', __( 'Razorpay Webhook Secret' ), 'twothirds_field_razorpay_webhook_secret', 'twothirds-razorpay-settings', 'twothirds_razorpay_credentials_section' );
+
+    add_settings_section(
+        'twothirds_crowdfunding_display_section',
+        __( 'Main Page Crowdfunding Section Display' ),
+        function () {
+            echo '<p>' . esc_html__( 'Control how the crowdfunding section appears on the homepage. Individual campaigns are managed under Crowdfunding → All Campaigns.' ) . '</p>';
+        },
+        'twothirds-razorpay-settings'
+    );
+
+    add_settings_field( 'twothirds_crowdfunding_enabled', __( 'Show Section on Main Page' ), 'twothirds_field_crowdfunding_enabled', 'twothirds-razorpay-settings', 'twothirds_crowdfunding_display_section' );
+    add_settings_field( 'twothirds_crowdfunding_badge', __( 'Section Eyebrow Badge' ), 'twothirds_field_crowdfunding_badge', 'twothirds-razorpay-settings', 'twothirds_crowdfunding_display_section' );
+    add_settings_field( 'twothirds_crowdfunding_title', __( 'Section Heading' ), 'twothirds_field_crowdfunding_title', 'twothirds-razorpay-settings', 'twothirds_crowdfunding_display_section' );
+    add_settings_field( 'twothirds_crowdfunding_subtitle', __( 'Section Subtitle' ), 'twothirds_field_crowdfunding_subtitle', 'twothirds-razorpay-settings', 'twothirds_crowdfunding_display_section' );
+}
+add_action( 'admin_init', 'twothirds_register_razorpay_settings' );
+
+function twothirds_field_razorpay_mode() {
+    $mode = get_option( 'twothirds_razorpay_mode', 'test' );
+    echo '<select name="twothirds_razorpay_mode">';
+    echo '<option value="test" ' . selected( $mode, 'test', false ) . '>' . esc_html__( 'Test Mode (rzp_test_)' ) . '</option>';
+    echo '<option value="live" ' . selected( $mode, 'live', false ) . '>' . esc_html__( 'Live Mode (rzp_live_)' ) . '</option>';
+    echo '</select>';
+}
+
+function twothirds_field_razorpay_key_id() {
+    $val = get_option( 'twothirds_razorpay_key_id', '' );
+    echo '<input type="text" name="twothirds_razorpay_key_id" value="' . esc_attr( $val ) . '" class="regular-text code" placeholder="rzp_live_xxxxxxxxxxxxxx" />';
+    echo '<p class="description">' . esc_html__( 'Your Razorpay API Key ID from Settings → API Keys in the Razorpay Dashboard.' ) . '</p>';
+}
+
+function twothirds_field_razorpay_key_secret() {
+    $saved = get_option( 'twothirds_razorpay_key_secret', '' );
+    echo '<input type="password" name="twothirds_razorpay_key_secret" value="" class="regular-text code" autocomplete="new-password" placeholder="' . ( $saved ? esc_attr__( 'Saved (leave blank to keep existing)' ) : esc_attr__( 'Enter Razorpay Key Secret' ) ) . '" />';
+    if ( $saved ) {
+        echo ' <label style="margin-left:8px;"><input type="checkbox" name="twothirds_clear_razorpay_key_secret" value="1" /> ' . esc_html__( 'Clear saved secret' ) . '</label>';
+    }
+    echo '<p class="description">' . esc_html__( 'Stored securely server-side only; never sent to the frontend.' ) . '</p>';
+}
+
+function twothirds_field_razorpay_default_button_id() {
+    $val = get_option( 'twothirds_razorpay_default_button_id', '' );
+    echo '<input type="text" name="twothirds_razorpay_default_button_id" value="' . esc_attr( $val ) . '" class="regular-text code" placeholder="pl_XXXXXXXXXXXXXX" />';
+    echo '<p class="description">' . esc_html__( 'Global fallback Razorpay Payment Button ID used by any campaign that does not specify its own per-campaign Button ID.' ) . '</p>';
+}
+
+function twothirds_field_razorpay_webhook_secret() {
+    $saved = get_option( 'twothirds_razorpay_webhook_secret', '' );
+    echo '<input type="password" name="twothirds_razorpay_webhook_secret" value="" class="regular-text code" autocomplete="new-password" placeholder="' . ( $saved ? esc_attr__( 'Saved (leave blank to keep existing)' ) : esc_attr__( 'Enter Razorpay Webhook Secret' ) ) . '" />';
+    if ( $saved ) {
+        echo ' <label style="margin-left:8px;"><input type="checkbox" name="twothirds_clear_razorpay_webhook_secret" value="1" /> ' . esc_html__( 'Clear saved secret' ) . '</label>';
+    }
+    echo '<p class="description">' . esc_html__( 'Optional. Used to verify incoming Razorpay payment.captured webhooks so campaign raised amounts auto-update.' ) . '</p>';
+}
+
+function twothirds_field_crowdfunding_enabled() {
+    $enabled = get_option( 'twothirds_crowdfunding_enabled', '1' );
+    echo '<label><input type="checkbox" name="twothirds_crowdfunding_enabled" value="1" ' . checked( $enabled, '1', false ) . ' /> ' . esc_html__( 'Display the Crowdfunding Campaigns section on the main page' ) . '</label>';
+}
+
+function twothirds_field_crowdfunding_badge() {
+    $val = get_option( 'twothirds_crowdfunding_badge', 'Community Crowdfunding' );
+    echo '<input type="text" name="twothirds_crowdfunding_badge" value="' . esc_attr( $val ) . '" class="regular-text" />';
+}
+
+function twothirds_field_crowdfunding_title() {
+    $val = get_option( 'twothirds_crowdfunding_title', 'Fuel Grassroots Coastal Change' );
+    echo '<input type="text" name="twothirds_crowdfunding_title" value="' . esc_attr( $val ) . '" class="regular-text" />';
+}
+
+function twothirds_field_crowdfunding_subtitle() {
+    $val = get_option( 'twothirds_crowdfunding_subtitle', 'Support verified coastal initiatives in Perumathura directly through Razorpay. Eligible donations qualify for Section 80G tax exemption.' );
+    echo '<textarea name="twothirds_crowdfunding_subtitle" rows="3" class="large-text">' . esc_textarea( $val ) . '</textarea>';
+}
+
+/**
+ * Render the Crowdfunding -> Razorpay Settings Admin Page
+ */
+function twothirds_razorpay_settings_page_html() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+
+    $mode          = get_option( 'twothirds_razorpay_mode', 'test' );
+    $key_id        = get_option( 'twothirds_razorpay_key_id', '' );
+    $key_secret    = get_option( 'twothirds_razorpay_key_secret', '' );
+    $default_btn   = get_option( 'twothirds_razorpay_default_button_id', '' );
+    $webhook_sec   = get_option( 'twothirds_razorpay_webhook_secret', '' );
+    $webhook_url   = rest_url( 'twothirds/v1/razorpay-webhook' );
+    $add_new_url   = admin_url( 'post-new.php?post_type=campaign' );
+    $all_camps_url = admin_url( 'edit.php?post_type=campaign' );
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html__( 'Razorpay & Crowdfunding Settings' ); ?></h1>
+        <?php settings_errors(); ?>
+
+        <div style="background:#fff;border:1px solid #ccd0d4;border-left:4px solid #003B5C;padding:16px 20px;margin:16px 0;max-width:960px;">
+            <h2 style="margin-top:0;"><?php echo esc_html__( 'Integration Status' ); ?></h2>
+            <p>
+                <strong><?php echo esc_html__( 'Mode:' ); ?></strong>
+                <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:600;background:<?php echo 'live' === $mode ? '#d1fae5;color:#065f46;' : '#fef3c7;color:#92400e;'; ?>">
+                    <?php echo 'live' === $mode ? esc_html__( 'LIVE' ) : esc_html__( 'TEST' ); ?>
+                </span>
+                &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong><?php echo esc_html__( 'Key ID:' ); ?></strong> <?php echo $key_id ? '<code>' . esc_html( $key_id ) . '</code>' : '<span style="color:#b32d2e;">Not set</span>'; ?>
+                &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong><?php echo esc_html__( 'Key Secret:' ); ?></strong> <?php echo $key_secret ? '<span style="color:#00a32a;">Saved</span>' : '<span style="color:#646970;">Not set</span>'; ?>
+                &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong><?php echo esc_html__( 'Default Button ID:' ); ?></strong> <?php echo $default_btn ? '<code>' . esc_html( $default_btn ) . '</code>' : '<span style="color:#646970;">Per-campaign only</span>'; ?>
+            </p>
+            <p style="margin-bottom:0;">
+                <a href="<?php echo esc_url( $all_camps_url ); ?>" class="button button-secondary"><?php echo esc_html__( 'Manage Campaigns' ); ?></a>
+                <a href="<?php echo esc_url( $add_new_url ); ?>" class="button button-primary" style="margin-left:6px;"><?php echo esc_html__( '+ Add New Campaign' ); ?></a>
+            </p>
+        </div>
+
+        <form action="options.php" method="post" style="max-width:960px;">
+            <?php
+            settings_fields( 'twothirds_razorpay_options_group' );
+            do_settings_sections( 'twothirds-razorpay-settings' );
+            submit_button( __( 'Save Razorpay Settings' ) );
+            ?>
+        </form>
+
+        <div style="background:#fff;border:1px solid #ccd0d4;padding:18px 22px;margin-top:24px;max-width:960px;">
+            <h2 style="margin-top:0;"><?php echo esc_html__( 'How to Set Up Razorpay Payment Buttons & Live Progress Sync' ); ?></h2>
+            <ol style="line-height:1.7;">
+                <li><?php echo esc_html__( 'In your Razorpay Dashboard, open Payment Products → Payment Button → Create Payment Button (choose "Donations" template and enable 80G Receipts with PAN & Address fields).' ); ?></li>
+                <li><?php echo esc_html__( 'Copy the Payment Button ID (starts with pl_...) and paste it into the "Default Payment Button ID" field above, or paste a unique Button ID on each campaign under Crowdfunding → All Campaigns.' ); ?></li>
+                <li><?php echo esc_html__( 'To add a new crowdfunding campaign anytime, go to Crowdfunding → Add New Campaign, set its Title, Description, Featured Image, Goal Amount, and Razorpay Button ID, and click Publish.' ); ?></li>
+                <li>
+                    <?php echo esc_html__( '(Optional) For automatic live goal progress updates when donations succeed, add this Webhook URL in Razorpay Settings → Webhooks and subscribe to payment.captured:' ); ?>
+                    <br /><code style="display:inline-block;margin-top:6px;padding:6px 10px;background:#f6f7f7;"><?php echo esc_html( $webhook_url ); ?></code>
+                    <?php if ( ! $webhook_sec ) : ?>
+                        <br /><span style="color:#646970;font-size:12px;"><?php echo esc_html__( 'Remember to paste the matching Razorpay Webhook Secret above so incoming webhooks pass signature verification.' ); ?></span>
+                    <?php endif; ?>
+                </li>
+            </ol>
+        </div>
+    </div>
+    <?php
+}
+
+/**
+ * REST Webhook Endpoint for Razorpay payment.captured Events
+ * URL: /wp-json/twothirds/v1/razorpay-webhook
+ */
+function twothirds_register_razorpay_webhook_route() {
+    register_rest_route( 'twothirds/v1', '/razorpay-webhook', array(
+        'methods'             => 'POST',
+        'callback'            => 'twothirds_handle_razorpay_webhook',
+        'permission_callback' => '__return_true',
+    ) );
+}
+add_action( 'rest_api_init', 'twothirds_register_razorpay_webhook_route' );
+
+function twothirds_handle_razorpay_webhook( WP_REST_Request $request ) {
+    $webhook_secret = get_option( 'twothirds_razorpay_webhook_secret', '' );
+    if ( empty( $webhook_secret ) ) {
+        return new WP_REST_Response( array( 'error' => 'Webhook secret not configured' ), 400 );
+    }
+
+    $raw_body  = $request->get_body();
+    $signature = $request->get_header( 'x-razorpay-signature' );
+    $expected  = hash_hmac( 'sha256', $raw_body, $webhook_secret );
+
+    if ( empty( $signature ) || ! hash_equals( $expected, $signature ) ) {
+        return new WP_REST_Response( array( 'error' => 'Invalid signature' ), 401 );
+    }
+
+    $payload = json_decode( $raw_body, true );
+    if ( ! is_array( $payload ) || empty( $payload['event'] ) ) {
+        return new WP_REST_Response( array( 'error' => 'Invalid payload' ), 400 );
+    }
+
+    if ( 'payment.captured' !== $payload['event'] ) {
+        return new WP_REST_Response( array( 'status' => 'ignored' ), 200 );
+    }
+
+    $payment = isset( $payload['payload']['payment']['entity'] ) && is_array( $payload['payload']['payment']['entity'] )
+        ? $payload['payload']['payment']['entity']
+        : array();
+
+    $payment_id    = isset( $payment['id'] ) ? sanitize_text_field( $payment['id'] ) : '';
+    $amount_paise  = isset( $payment['amount'] ) ? intval( $payment['amount'] ) : 0;
+    $notes         = isset( $payment['notes'] ) && is_array( $payment['notes'] ) ? $payment['notes'] : array();
+    $amount_rupees = intval( round( $amount_paise / 100 ) );
+
+    if ( $amount_rupees <= 0 ) {
+        return new WP_REST_Response( array( 'status' => 'ignored_zero_amount' ), 200 );
+    }
+
+    $campaign_id = 0;
+
+    if ( ! empty( $notes['campaign_id'] ) ) {
+        $candidate = absint( $notes['campaign_id'] );
+        if ( $candidate && 'campaign' === get_post_type( $candidate ) ) {
+            $campaign_id = $candidate;
+        }
+    }
+
+    if ( ! $campaign_id && ! empty( $notes['campaign_slug'] ) ) {
+        $slug_query = new WP_Query( array(
+            'post_type'      => 'campaign',
+            'name'           => sanitize_title( $notes['campaign_slug'] ),
+            'post_status'    => 'publish',
+            'posts_per_page' => 1,
+            'fields'         => 'ids',
+        ) );
+        if ( $slug_query->have_posts() ) {
+            $campaign_id = intval( $slug_query->posts[0] );
+        }
+        wp_reset_postdata();
+    }
+
+    if ( ! $campaign_id && ! empty( $notes['payment_button_id'] ) ) {
+        $btn_query = new WP_Query( array(
+            'post_type'      => 'campaign',
+            'post_status'    => 'publish',
+            'posts_per_page' => 2,
+            'fields'         => 'ids',
+            'meta_query'     => array(
+                array(
+                    'key'   => 'campaign_razorpay_button_id',
+                    'value' => sanitize_text_field( $notes['payment_button_id'] ),
+                ),
+            ),
+        ) );
+        if ( 1 === count( $btn_query->posts ) ) {
+            $campaign_id = intval( $btn_query->posts[0] );
+        }
+        wp_reset_postdata();
+    }
+
+    if ( ! $campaign_id ) {
+        return new WP_REST_Response( array( 'status' => 'no_matching_campaign' ), 200 );
+    }
+
+    // Prevent duplicate counting on webhook retries
+    $processed = get_post_meta( $campaign_id, '_processed_razorpay_payments', true );
+    if ( ! is_array( $processed ) ) {
+        $processed = array();
+    }
+    if ( $payment_id && in_array( $payment_id, $processed, true ) ) {
+        return new WP_REST_Response( array( 'status' => 'already_processed' ), 200 );
+    }
+
+    $current_raised = intval( get_post_meta( $campaign_id, 'campaign_raised_amount', true ) );
+    $current_donors = intval( get_post_meta( $campaign_id, 'campaign_donor_count', true ) );
+
+    update_post_meta( $campaign_id, 'campaign_raised_amount', $current_raised + $amount_rupees );
+    update_post_meta( $campaign_id, 'campaign_donor_count', $current_donors + 1 );
+
+    if ( $payment_id ) {
+        $processed[] = $payment_id;
+        if ( count( $processed ) > 500 ) {
+            $processed = array_slice( $processed, -500 );
+        }
+        update_post_meta( $campaign_id, '_processed_razorpay_payments', $processed );
+    }
+
+    return new WP_REST_Response(
+        array(
+            'status'      => 'updated',
+            'campaign_id' => $campaign_id,
+            'added_inr'   => $amount_rupees,
+        ),
+        200
+    );
+}
+
+/**
+ * Seed Default Crowdfunding Campaigns Once on First Setup
+ */
+function twothirds_insert_default_campaigns() {
+    if ( get_option( 'twothirds_default_campaigns_seeded' ) ) {
+        return;
+    }
+
+    $counts = wp_count_posts( 'campaign' );
+    $existing_total = 0;
+    if ( $counts ) {
+        $existing_total = intval( $counts->publish ) + intval( $counts->draft ) + intval( $counts->pending ) + intval( $counts->private );
+    }
+    if ( $existing_total > 0 ) {
+        update_option( 'twothirds_default_campaigns_seeded', '1' );
+        return;
+    }
+
+    $default_campaigns = array(
+        array(
+            'title'         => 'Educare Digital Library & Evening Study Kits',
+            'name'          => 'educare-study-kits',
+            'excerpt'       => 'Equipping evening coastal study centres in Perumathura with bilingual books, solar study lamps, and STEM learning kits for 350+ fisherfolk children.',
+            'content'       => 'Coastal children often lack quiet study spaces, reference books, and reliable evening lighting during monsoon power cuts. This campaign funds bilingual libraries, school exam workbooks, and digital learning tablets across our Perumathura Educare centers.',
+            'category'      => 'Education',
+            'timeline'      => 'Active • 2026 Goal',
+            'status'        => 'urgent',
+            'featured'      => '1',
+            'target_amount' => 500000,
+            'raised_amount' => 285000,
+            'donor_count'   => 64,
+            'impact_items'  => "₹500 — Monthly workbook & stationery kit for 1 coastal student\n₹2,500 — Reference books & STEM learning tools for a study center\n₹10,000 — Digital learning tablet & solar backup study station",
+        ),
+        array(
+            'title'         => 'Coastal Mangrove & Estuary Resilience Drive',
+            'name'          => 'mangrove-estuary-drive',
+            'excerpt'       => 'Restoring protective mangrove buffers along the Perumathura estuary with local fisherfolk and youth eco-stewards to defend against tidal erosion.',
+            'content'       => 'Rising sea surges threaten coastal homes and breeding grounds. Working alongside traditional fisherfolk and student volunteers, this campaign establishes native mangrove nurseries and supports shoreline clean-ups and youth climate workshops.',
+            'category'      => 'Environment',
+            'timeline'      => 'Monsoon & Tide Buffer 2026',
+            'status'        => 'active',
+            'featured'      => '0',
+            'target_amount' => 350000,
+            'raised_amount' => 140000,
+            'donor_count'   => 31,
+            'impact_items'  => "₹600 — Plant & nurture 10 native mangrove saplings\n₹3,000 — Estuary nursery upkeep & local steward stipend\n₹15,000 — Coastal Walk & Sea Voices climate workshop for 40 students",
+        ),
+        array(
+            'title'         => 'Youth & Women Solar Dry-Fish Enterprise Units',
+            'name'          => 'youth-solar-dryfish-units',
+            'excerpt'       => 'Backing youth enterprise skills and solar-hybrid fish-drying cooperatives led by local SHGs so coastal families retain fair value without middlemen.',
+            'content'       => 'Traditional fishing families often lose value at distressed dockside auctions. By funding hygienic solar drying racks, cooperative packaging, and youth digital bookkeeping training, this campaign helps local women and youth build year-round income resilience.',
+            'category'      => 'Youth & Livelihood',
+            'timeline'      => 'Cooperative Scale-Up 2026',
+            'status'        => 'active',
+            'featured'      => '0',
+            'target_amount' => 400000,
+            'raised_amount' => 195000,
+            'donor_count'   => 42,
+            'impact_items'  => "₹1,500 — Hygienic packaging & labeling supplies for a cooperative batch\n₹5,000 — Youth entrepreneurship & UPI bookkeeping workshop\n₹25,000 — Co-fund a solar-hybrid dry-fish rack for a women's SHG",
+        ),
+    );
+
+    foreach ( $default_campaigns as $idx => $camp ) {
+        $post_id = wp_insert_post( array(
+            'post_title'   => $camp['title'],
+            'post_name'    => $camp['name'],
+            'post_excerpt' => $camp['excerpt'],
+            'post_content' => $camp['content'],
+            'post_status'  => 'publish',
+            'post_type'    => 'campaign',
+            'menu_order'   => $idx + 1,
+        ) );
+
+        if ( $post_id && ! is_wp_error( $post_id ) ) {
+            update_post_meta( $post_id, 'campaign_category', $camp['category'] );
+            update_post_meta( $post_id, 'campaign_timeline', $camp['timeline'] );
+            update_post_meta( $post_id, 'campaign_status', $camp['status'] );
+            update_post_meta( $post_id, 'campaign_featured', $camp['featured'] );
+            update_post_meta( $post_id, 'campaign_is_80g', '1' );
+            update_post_meta( $post_id, 'campaign_target_amount', $camp['target_amount'] );
+            update_post_meta( $post_id, 'campaign_raised_amount', $camp['raised_amount'] );
+            update_post_meta( $post_id, 'campaign_donor_count', $camp['donor_count'] );
+            update_post_meta( $post_id, 'campaign_impact_items', $camp['impact_items'] );
+        }
+    }
+
+    update_option( 'twothirds_default_campaigns_seeded', '1' );
+}
+add_action( 'init', 'twothirds_insert_default_campaigns', 45 );
 ?>
