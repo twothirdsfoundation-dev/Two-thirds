@@ -26,7 +26,6 @@ import {
   Sparkles,
   ArrowRight,
   CheckCircle2,
-  Coffee,
   Users
 } from "lucide-react";
 
@@ -1964,7 +1963,7 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
             </h2>
             <div className="w-16 h-1 bg-[#E8935A] mx-auto rounded-full" />
             <p className="text-stone-600 text-sm sm:text-base md:text-lg leading-relaxed font-sans">
-              A shared neighbourhood space open to everyone in the community—built to serve as a library, a welcoming place for weekend discussions, and the local home that brings all our initiatives together.
+              A dedicated community space focused on education and upliftment—serving as a shared library, a venue for weekend discussions, and the local hub that anchors all our programmes.
             </p>
           </div>
 
@@ -1975,17 +1974,17 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
             <div className="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1">
               <div className="space-y-3">
                 <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-[#E8935A] group-hover:bg-[#E8935A] group-hover:text-white transition-colors duration-300">
-                  <HeartHandshake className="w-5 h-5" />
+                  <GraduationCap className="w-5 h-5" />
                 </div>
                 <h4 className="font-display font-bold text-lg text-[#003B5C]">
-                  A Place to Meet &amp; Rest
+                  Education &amp; Upliftment
                 </h4>
                 <p className="text-xs text-stone-500 leading-relaxed font-sans">
-                  An open, friendly space where neighbours, parents, youth, and elders can sit together, take a break, and connect.
+                  Focused space for evening classes, student mentoring, skill workshops, and upliftment programmes for families and youth.
                 </p>
               </div>
               <div className="pt-4 mt-3 border-t border-stone-100 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700">
-                Open to All
+                Learning &amp; Growth
               </div>
             </div>
 
@@ -3350,9 +3349,9 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
       desc: "Simple desks and seating with good lighting for children who need a quiet place to study."
     },
     {
-      icon: Coffee,
-      title: "Open Seating & Water",
-      desc: "Safe drinking water and comfortable seating where neighbours can drop in, rest, and talk."
+      icon: HeartHandshake,
+      title: "Upliftment & Group Support",
+      desc: "Workshops and coordination space for women's self-help groups, youth guidance, and family support programmes."
     },
     {
       icon: Users,
@@ -3412,7 +3411,7 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
             transition={{ duration: 0.8, delay: 0.4 }}
             className="text-stone-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-sans font-medium"
           >
-            A shared neighbourhood space where all threads connect—built to serve as a library, a welcoming place for weekend discussions, and an anchor for our local programmes.
+            A shared space dedicated to education and community upliftment—serving as a study library, a venue for weekend discussions, and an anchor for all our local programmes.
           </motion.p>
         </div>
       </section>
@@ -3430,16 +3429,16 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
             About the Space
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C] leading-tight">
-            A Shared Space Built for Everyday Community Life
+            Built for Education and Community Upliftment
           </h2>
           <p className="text-stone-700 text-sm sm:text-base leading-relaxed font-serif italic bg-white p-6 rounded-2xl border-l-4 border-primary shadow-sm">
-            &ldquo;Every neighbourhood benefits from a common space of its own—a welcoming room where people can read, spend time together, have open weekend discussions, and take part in initiatives that serve the community.&rdquo;
+            &ldquo;Our Community Space is built with a clear purpose: giving children, youth, and families a steady local place to study, access books, hold weekend discussions, and take part in upliftment programmes.&rdquo;
           </p>
           <p className="text-stone-600 text-sm sm:text-base leading-relaxed font-sans">
-            We are establishing this Community Space so our programmes and everyday community life have one steady home. Instead of running activities in scattered spots, everything connects in a single familiar place open to all residents.
+            We are establishing this Community Space so all our education, skill-building, and community upliftment programmes operate from one shared base rather than scattered venues.
           </p>
           <p className="text-stone-600 text-sm sm:text-base leading-relaxed font-sans">
-            During the week, students drop by to study and borrow books. On weekends, neighbours, youth, and women&apos;s groups use the space to meet, discuss local ideas, and anchor our education, livelihood, health, and environment activities.
+            During the week, students attend evening tuition and use the library to study. On weekends, youth, parents, and women&apos;s groups gather here for discussions, workshops, and coordinating our education, health, livelihood, and environment initiatives.
           </p>
         </motion.div>
 
@@ -3457,10 +3456,10 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
               <span className="block font-display font-bold text-base text-[#003B5C]">
-                Open to All
+                Education Focus
               </span>
               <span className="text-xs text-stone-500 font-sans block mt-1">
-                Free and welcoming to everyone nearby
+                Evening classes, tutoring, and mentoring
               </span>
             </div>
             <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
@@ -3468,7 +3467,7 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
                 Library Access
               </span>
               <span className="text-xs text-stone-500 font-sans block mt-1">
-                Books, newspapers, and study tables
+                Books, textbooks, and study tables
               </span>
             </div>
             <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
@@ -3476,12 +3475,12 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
                 Weekend Talks
               </span>
               <span className="text-xs text-stone-500 font-sans block mt-1">
-                Casual meetups and group discussions
+                Workshops and community discussions
               </span>
             </div>
             <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
               <span className="block font-display font-bold text-base text-[#003B5C]">
-                Programme Base
+                Upliftment Hub
               </span>
               <span className="text-xs text-stone-500 font-sans block mt-1">
                 Shared anchor for all our initiatives
@@ -3490,10 +3489,10 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
           </div>
           <div className="pt-4 border-t border-stone-100">
             <span className="text-[11px] font-mono text-stone-500 uppercase tracking-widest block font-bold mb-1">
-              Simple Promise
+              Core Aim
             </span>
             <p className="text-xs text-stone-600 leading-relaxed font-sans">
-              No entry fees, no formalities—just a friendly, open room for students, families, and community groups to use together.
+              Free access to learning resources, skill sessions, and community upliftment programmes for students, youth, and families.
             </p>
           </div>
         </motion.div>
@@ -3511,7 +3510,7 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
             </h2>
             <div className="w-16 h-1 bg-secondary mx-auto rounded-full" />
             <p className="text-stone-600 text-sm sm:text-base font-sans">
-              A practical, welcoming space designed around resting, reading, meeting, and running local programmes.
+              Designed specifically for education, library study, weekend discussions, and community upliftment programmes.
             </p>
           </div>
 
@@ -3519,26 +3518,26 @@ function CommunitySpacePage({ setCurrentView }: CommunitySpacePageProps) {
             {/* Anchor 1 */}
             <div className="bg-white p-8 rounded-3xl border border-stone-200/80 shadow-sm space-y-4 hover:shadow-md transition-shadow">
               <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#E8935A] flex items-center justify-center border border-amber-200/60">
-                <HeartHandshake className="w-6 h-6" />
+                <GraduationCap className="w-6 h-6" />
               </div>
               <h3 className="font-display font-bold text-2xl text-[#003B5C]">
-                1. A Place to Meet &amp; Rest
+                1. Education &amp; Upliftment Programmes
               </h3>
               <p className="text-stone-600 text-sm leading-relaxed font-sans">
-                A simple, welcoming room for the neighbourhood. Workers, parents, elders, and young people can drop in to sit, have drinking water, take a break from the day, and spend time with neighbours.
+                The primary aim of the space is education and community upliftment—providing regular study support for children, guidance for youth, and skill or livelihood training that helps local families grow.
               </p>
               <ul className="space-y-2 pt-2 text-xs text-stone-600 font-sans">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Comfortable seating open to everyone in the area</span>
+                  <span>After-school Educare tuition and exam preparation</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Clean drinking water and a friendly place to take a break</span>
+                  <span>Skill-building and literacy sessions for women and youth</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Open entry with no fees or membership barriers</span>
+                  <span>Free participation with no fees or barriers</span>
                 </li>
               </ul>
             </div>
