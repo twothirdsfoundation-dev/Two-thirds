@@ -500,7 +500,426 @@ function getClientRazorpayConfigSnapshot(): RazorpayConfig {
   return cachedRazorpayConfig;
 }
 
-function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) => void }) {
+function CampaignCard({
+  campaign,
+  defaultButtonId,
+  onSelect
+}: {
+  campaign: Campaign;
+  defaultButtonId: string;
+  onSelect: (campaign: Campaign) => void;
+}) {
+  const target = Math.max(1, Number(campaign.targetAmount) || 0);
+  const raised = Math.max(0, Number(campaign.raisedAmount) || 0);
+  const pct = Math.min(100, Math.round((raised / target) * 100));
+  const statusMeta = getStatusBadgeStyle(campaign.status);
+  const effectiveButtonId = (campaign.razorpayButtonId || defaultButtonId || "").trim();
+  const coverSrc = campaign.image || getCampaignFallbackImage(campaign.category);
+
+  return (
+    <div className="bg-white rounded-3xl overflow-hidden border border-stone-200/70 shadow-sm hover:shadow-xl hover:border-stone-300/80 transition-all duration-300 flex flex-col h-full group text-left">
+      {/* Cover Image */}
+      <div className="relative h-48 overflow-hidden bg-stone-100 shrink-0">
+        <img
+          src={coverSrc}
+          alt={campaign.title}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent pointer-events-none" />
+        <span className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm text-[#003B5C] font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md shadow-xs">
+          {campaign.category || "Community"}
+        </span>
+        <span className={`absolute top-4 right-4 font-mono text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md shadow-xs ${statusMeta.classes}`}>
+          {statusMeta.label}
+        </span>
+        {campaign.is80G !== false && (
+          <span className="absolute bottom-3 left-4 inline-flex items-center gap-1 bg-[#003B5C]/90 backdrop-blur-sm text-[#2DD4BF] font-mono text-[10px] font-bold px-2.5 py-1 rounded-md">
+            <ShieldCheck className="w-3 h-3" />
+            80G Tax Exempt
+          </span>
+        )}
+      </div>
+
+      {/* Body */}
+      <div className="p-6 flex flex-col flex-grow space-y-4">
+        <div className="space-y-2">
+          {campaign.timeline && (
+            <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-stone-400">
+              {campaign.timeline}
+            </span>
+          )}
+          <h3 className="font-display font-bold text-lg text-[#003B5C] leading-snug group-hover:text-[#B24C35] transition-colors line-clamp-2">
+            {campaign.title}
+          </h3>
+          <p className="text-stone-600 text-xs leading-relaxed font-sans line-clamp-3">
+            {campaign.excerpt}
+          </p>
+        </div>
+
+        {/* Progress Tracker */}
+        <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/60 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <span className="font-display font-extrabold text-base text-[#003B5C]">
+                {formatINR(raised)}
+              </span>
+              <span className="text-[11px] text-stone-500 ml-1">raised</span>
+            </div>
+            <span className="font-mono text-[11px] font-bold text-[#155E75]">{pct}%</span>
+          </div>
+
+          <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#003B5C] via-[#155E75] to-[#14B8A6] rounded-full transition-all duration-700"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-stone-500 font-mono">
+            <span>Goal: {formatINR(target)}</span>
+            <span>{campaign.donorCount || 0} supporters</span>
+          </div>
+        </div>
+
+        {/* Top Impact Milestones */}
+        {campaign.impactItems && campaign.impactItems.length > 0 && (
+          <ul className="space-y-1.5 flex-grow">
+            {campaign.impactItems.slice(0, 2).map((item, i) => (
+              <li key={i} className="flex items-start gap-2 text-[11px] text-stone-600 leading-snug">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#14B8A6] shrink-0 mt-0.5" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Action Footer */}
+        <div className="pt-4 mt-auto border-t border-stone-100 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {effectiveButtonId ? (
+              <RazorpayPaymentButton
+                key={`${campaign.id}-${effectiveButtonId}`}
+                buttonId={effectiveButtonId}
+              />
+            ) : campaign.razorpayUrl ? (
+              <a
+                href={campaign.razorpayUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-[#003B5C] hover:bg-[#004E7A] text-white font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm uppercase"
+              >
+                <span>Donate via Razorpay</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSelect(campaign)}
+                className="inline-flex items-center gap-2 bg-[#B24C35] hover:bg-[#C85B43] text-white font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm uppercase cursor-pointer"
+              >
+                <Heart className="w-3.5 h-3.5" />
+                <span>Support Campaign</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onSelect(campaign)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#003B5C] hover:text-[#B24C35] transition-colors uppercase tracking-wider font-display cursor-pointer ml-auto"
+            >
+              <span>Details</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CampaignDetailsModal({
+  campaign,
+  defaultButtonId,
+  onClose,
+  setCurrentView
+}: {
+  campaign: Campaign | null;
+  defaultButtonId: string;
+  onClose: () => void;
+  setCurrentView: (view: string) => void;
+}) {
+  return (
+    <AnimatePresence>
+      {campaign && (() => {
+        const modalTarget = Math.max(1, Number(campaign.targetAmount) || 0);
+        const modalRaised = Math.max(0, Number(campaign.raisedAmount) || 0);
+        const modalPct = Math.min(100, Math.round((modalRaised / modalTarget) * 100));
+        const modalButtonId = (campaign.razorpayButtonId || defaultButtonId || "").trim();
+        const modalCover = campaign.image || getCampaignFallbackImage(campaign.category);
+
+        return (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-200 text-left my-auto"
+            >
+              <div className="relative h-52 sm:h-60 bg-stone-900">
+                <img
+                  src={modalCover}
+                  alt={campaign.title}
+                  className="w-full h-full object-cover opacity-90"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/30 to-transparent" />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close Campaign Details"
+                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#003B5C] flex items-center justify-center shadow-md cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="absolute bottom-4 left-6 right-6 space-y-1.5 text-white">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="bg-white/15 backdrop-blur-md text-white font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded">
+                      {campaign.category}
+                    </span>
+                    {campaign.is80G !== false && (
+                      <span className="inline-flex items-center gap-1 bg-[#14B8A6]/90 text-[#00263C] font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded">
+                        <ShieldCheck className="w-3 h-3" />
+                        80G Eligible
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display font-bold text-xl sm:text-2xl leading-tight">
+                    {campaign.title}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="p-6 sm:p-8 space-y-6 max-h-[65vh] overflow-y-auto">
+                {/* Progress Bar */}
+                <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/70 space-y-2">
+                  <div className="flex items-baseline justify-between">
+                    <div>
+                      <span className="font-display font-extrabold text-xl text-[#003B5C]">
+                        {formatINR(modalRaised)}
+                      </span>
+                      <span className="text-xs text-stone-500 ml-1.5">
+                        raised of {formatINR(modalTarget)} goal
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs font-bold text-[#155E75]">
+                      {modalPct}% funded • {campaign.donorCount || 0} supporters
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#003B5C] to-[#14B8A6] rounded-full"
+                      style={{ width: `${modalPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Narrative */}
+                <p className="text-stone-700 text-sm leading-relaxed font-sans">
+                  {campaign.description || campaign.excerpt}
+                </p>
+
+                {/* Impact Breakdown */}
+                {campaign.impactItems && campaign.impactItems.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-display font-bold text-sm text-[#003B5C] uppercase tracking-wider">
+                      What Your Contribution Funds
+                    </h4>
+                    <div className="grid gap-2">
+                      {campaign.impactItems.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-start gap-2.5 bg-[#FAF9F6] border border-stone-200/70 rounded-xl p-3 text-xs text-stone-700"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-[#14B8A6] shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Donation Action */}
+                <div className="bg-[#003B5C]/5 border border-[#003B5C]/15 rounded-2xl p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-0.5">
+                      <span className="font-display font-bold text-sm text-[#003B5C] block">
+                        Contribute Securely via Razorpay
+                      </span>
+                      <span className="text-[11px] text-stone-500 block">
+                        Section 8 Foundation (CIN: U88900KL2026NPL100608) • 80G tax receipt eligible
+                      </span>
+                    </div>
+
+                    {modalButtonId ? (
+                      <RazorpayPaymentButton
+                        key={`modal-${campaign.id}-${modalButtonId}`}
+                        buttonId={modalButtonId}
+                      />
+                    ) : campaign.razorpayUrl ? (
+                      <a
+                        href={campaign.razorpayUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 bg-[#003B5C] hover:bg-[#004E7A] text-white font-display font-bold text-xs tracking-wider px-5 py-3 rounded-xl transition-all shadow-sm uppercase"
+                      >
+                        <span>Donate via Razorpay</span>
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={`mailto:twothirdsfoundation@gmail.com?subject=${encodeURIComponent(
+                            "Donation Inquiry: " + campaign.title
+                          )}`}
+                          className="inline-flex items-center gap-2 bg-[#B24C35] hover:bg-[#C85B43] text-white font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm uppercase"
+                        >
+                          <span>Contribute / Pledge</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            setCurrentView("get-involved");
+                          }}
+                          className="inline-flex items-center gap-1.5 bg-white border border-stone-300 text-[#003B5C] font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl hover:bg-stone-50 uppercase cursor-pointer"
+                        >
+                          <span>Get Involved</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        );
+      })()}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * Compact Home Page invitation bridging cleanly to the dedicated Campaigns page
+ */
+function HomeCampaignsTeaser({ setCurrentView }: { setCurrentView: (view: string) => void }) {
+  const campaigns = useSyncExternalStore(
+    subscribeNoop,
+    getClientCampaignsSnapshot,
+    () => defaultCampaigns
+  );
+  const razorpayConfig = useSyncExternalStore(
+    subscribeNoop,
+    getClientRazorpayConfigSnapshot,
+    () => defaultRazorpayConfig
+  );
+
+  if (!razorpayConfig.enabled) {
+    return null;
+  }
+
+  const totalRaised = campaigns.reduce((sum, c) => sum + (Number(c.raisedAmount) || 0), 0);
+  const totalTarget = campaigns.reduce((sum, c) => sum + Math.max(1, Number(c.targetAmount) || 0), 0);
+  const totalSupporters = campaigns.reduce((sum, c) => sum + (Number(c.donorCount) || 0), 0);
+  const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalRaised / totalTarget) * 100)) : 0;
+
+  return (
+    <section id="campaigns-overview" className="py-20 bg-[#FAF9F6] border-t border-stone-200/60 relative overflow-hidden z-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-gradient-to-br from-[#003B5C] via-[#04324D] to-[#021B2A] rounded-3xl p-8 sm:p-12 text-white shadow-xl border border-white/10 relative overflow-hidden">
+          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-teal-400/10 blur-3xl pointer-events-none" />
+          <div className="grid lg:grid-cols-12 gap-8 items-center relative z-10 text-left">
+            <div className="lg:col-span-7 space-y-4">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#2DD4BF] font-mono text-[11px] font-bold uppercase tracking-wider border border-white/10">
+                <Heart className="w-3.5 h-3.5 fill-current" />
+                {razorpayConfig.badge || "Active Campaigns"}
+              </span>
+              <h2 className="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
+                {razorpayConfig.title || "Fuel Grassroots Coastal Change"}
+              </h2>
+              <p className="text-stone-300 text-sm sm:text-base leading-relaxed font-sans max-w-2xl">
+                {razorpayConfig.subtitle}
+              </p>
+              <div className="pt-2 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView("campaigns");
+                    window.location.hash = "#campaigns";
+                  }}
+                  className="group inline-flex items-center gap-2.5 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#00263C] font-display font-bold text-xs sm:text-sm tracking-wider px-7 py-3.5 rounded-2xl transition-all shadow-md active:scale-95 uppercase cursor-pointer"
+                >
+                  <span>Explore All Campaigns</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </button>
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono text-stone-300">
+                  <ShieldCheck className="w-4 h-4 text-[#2DD4BF]" />
+                  Section 80G &amp; Razorpay Verified
+                </span>
+              </div>
+            </div>
+
+            {campaigns.length > 0 && (
+              <div className="lg:col-span-5 bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/15 space-y-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-stone-300 block">
+                      Total Mobilized
+                    </span>
+                    <span className="font-display font-extrabold text-3xl text-white">
+                      {formatINR(totalRaised)}
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-md bg-[#2DD4BF]/20 text-[#2DD4BF] font-mono text-xs font-bold">
+                    {overallPct}% of Goal
+                  </span>
+                </div>
+                <div className="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#2DD4BF] to-[#E8935A] rounded-full transition-all duration-700"
+                    style={{ width: `${overallPct}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4 pt-1 text-xs font-mono text-stone-200 border-t border-white/10">
+                  <div>
+                    <span className="text-stone-400 block text-[10px] uppercase">Initiatives</span>
+                    <span className="font-bold text-sm">{campaigns.length} Active</span>
+                  </div>
+                  <div>
+                    <span className="text-stone-400 block text-[10px] uppercase">Supporters</span>
+                    <span className="font-bold text-sm">{totalSupporters}+ Donors</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Dedicated Campaigns Page — inspired by clear impact accountability,
+ * crafted in Two-Thirds coastal aesthetic with full WordPress & Razorpay support.
+ */
+function CampaignsPage({ setCurrentView }: { setCurrentView: (view: string) => void }) {
   const campaigns = useSyncExternalStore(
     subscribeNoop,
     getClientCampaignsSnapshot,
@@ -523,10 +942,6 @@ function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) =
     return () => window.removeEventListener("keydown", handleEsc);
   }, [activeCampaignModal]);
 
-  if (!razorpayConfig.enabled) {
-    return null;
-  }
-
   const categories = ["All", ...Array.from(new Set(campaigns.map((c) => c.category || "Community")))];
   const filteredCampaigns =
     selectedCategory === "All"
@@ -534,71 +949,135 @@ function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) =
       : campaigns.filter((c) => (c.category || "Community") === selectedCategory);
 
   const totalRaised = campaigns.reduce((sum, c) => sum + (Number(c.raisedAmount) || 0), 0);
+  const totalTarget = campaigns.reduce((sum, c) => sum + Math.max(1, Number(c.targetAmount) || 0), 0);
   const totalSupporters = campaigns.reduce((sum, c) => sum + (Number(c.donorCount) || 0), 0);
+  const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalRaised / totalTarget) * 100)) : 0;
 
   return (
-    <section id="campaigns" className="py-24 bg-[#FAF9F6] border-t border-stone-200/60 relative overflow-hidden z-20">
+    <div className="bg-[#FAF9F6] min-h-screen text-stone-800 pb-24">
       <span id="crowdfunding" className="sr-only" aria-hidden="true" />
-      {/* Subtle Coastal Accents */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(0,59,92,0.04),transparent_70%)] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(20,184,166,0.05),transparent_70%)] pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 relative z-10">
-        {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FBF0EC] text-[#B24C35] border border-[#B24C35]/15 font-mono text-[11px] font-bold uppercase tracking-wider">
+      {/* 1. Immersive Hero Banner */}
+      <section className="relative h-[54vh] sm:h-[62vh] flex items-center justify-center overflow-hidden bg-[#003B5C]">
+        <img
+          src={coastalCommunityHero}
+          alt="Two-Thirds Active Community Campaigns"
+          className="absolute inset-0 w-full h-full object-cover opacity-30 filter brightness-90"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#021B2A] via-[#003B5C]/75 to-transparent" />
+
+        <div className="relative z-10 max-w-4xl mx-auto px-4 text-center space-y-4 pb-10">
+          <motion.span
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-1.5 text-[#2DD4BF] font-mono text-xs font-bold uppercase tracking-widest bg-white/10 px-3.5 py-1.5 rounded-full backdrop-blur-md"
+          >
             <Heart className="w-3.5 h-3.5 fill-current" />
             {razorpayConfig.badge || "Active Campaigns"}
-          </span>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C] tracking-tight">
+          </motion.span>
+          <motion.h1
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
+            className="font-display font-bold text-4xl sm:text-6xl text-white tracking-tight leading-tight uppercase"
+          >
             {razorpayConfig.title || "Fuel Grassroots Coastal Change"}
-          </h2>
-          <div className="w-16 h-1 bg-[#B24C35] mx-auto rounded-full" />
-          <p className="text-stone-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-sans">
+          </motion.h1>
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: 80 }}
+            transition={{ duration: 0.7, delay: 0.2 }}
+            className="h-1 bg-secondary mx-auto rounded-full"
+          />
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.7, delay: 0.3 }}
+            className="text-stone-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed font-sans font-medium"
+          >
             {razorpayConfig.subtitle}
-          </p>
+          </motion.p>
         </div>
+      </section>
 
-        {/* Aggregate Impact Bar */}
-        {campaigns.length > 0 && (
-          <div className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-5 sm:p-6 grid grid-cols-2 lg:grid-cols-4 gap-6 items-center max-w-5xl mx-auto">
-            <div className="text-left space-y-0.5">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 block">
-                Active Campaigns
-              </span>
-              <span className="font-display font-extrabold text-2xl text-[#003B5C]">
-                {campaigns.length}
-              </span>
-            </div>
-            <div className="text-left space-y-0.5">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 block">
-                Community Mobilized
-              </span>
-              <span className="font-display font-extrabold text-2xl text-[#155E75]">
-                {formatINR(totalRaised)}
-              </span>
-            </div>
-            <div className="text-left space-y-0.5">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-stone-400 block">
-                Total Supporters
-              </span>
-              <span className="font-display font-extrabold text-2xl text-[#003B5C]">
-                {totalSupporters}+
-              </span>
-            </div>
-            <div className="text-left space-y-1 col-span-2 lg:col-span-1 border-t lg:border-t-0 lg:border-l border-stone-100 pt-4 lg:pt-0 lg:pl-6">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#003B5C]">
-                <ShieldCheck className="w-4 h-4 text-[#14B8A6] shrink-0" />
-                Section 8 &amp; 80G Compliant
-              </span>
-              <p className="text-[11px] text-stone-500 leading-snug">
-                Verified checkout powered by Razorpay.
+      {/* 2. Highlight Impact & Progress Summary Card */}
+      {campaigns.length > 0 && (
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-20">
+          <div className="bg-white rounded-3xl border border-stone-200/80 shadow-xl p-6 sm:p-8 grid md:grid-cols-12 gap-6 items-center text-left">
+            <div className="md:col-span-7 space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#B24C35] block mb-1">
+                    Combined Campaign Progress
+                  </span>
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span className="font-display font-extrabold text-3xl sm:text-4xl text-[#003B5C]">
+                      {formatINR(totalRaised)}
+                    </span>
+                    <span className="text-xs sm:text-sm text-stone-500 font-sans">
+                      raised towards {formatINR(totalTarget)} total goal
+                    </span>
+                  </div>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#0F766E] font-mono text-xs font-bold">
+                  {overallPct}% Funded
+                </span>
+              </div>
+
+              <div className="w-full h-3 bg-stone-100 rounded-full overflow-hidden border border-stone-200/60">
+                <div
+                  className="h-full bg-gradient-to-r from-[#003B5C] via-[#155E75] to-[#14B8A6] rounded-full transition-all duration-700"
+                  style={{ width: `${overallPct}%` }}
+                />
+              </div>
+
+              <p className="text-xs text-stone-500 font-mono">
+                Backed by <strong className="text-[#003B5C]">{totalSupporters}+ supporters</strong> across{" "}
+                <strong className="text-[#003B5C]">{campaigns.length} active initiatives</strong>
               </p>
             </div>
-          </div>
-        )}
 
-        {/* Dynamic Category Filters (accommodates new campaign categories from WordPress) */}
+            <div className="md:col-span-5 md:border-l border-stone-100 md:pl-6 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="w-5 h-5 text-[#14B8A6] shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <span className="font-display font-bold text-sm text-[#003B5C] block">
+                    Verified Direct Giving
+                  </span>
+                  <p className="text-xs text-stone-500 leading-relaxed font-sans">
+                    Checkout via Razorpay with Section 80G tax-exemption eligibility (Section 8 NGO).
+                  </p>
+                </div>
+              </div>
+              <a
+                href="#campaigns-grid"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById("campaigns-grid")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#003B5C] hover:bg-[#004E7A] text-white font-display font-bold text-xs tracking-wider px-5 py-3 rounded-xl transition-all shadow-sm uppercase"
+              >
+                <span>Choose an Initiative Below</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3. Active Campaigns Filter & Cards Grid */}
+      <section id="campaigns-grid" className="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider">
+            Support a Cause
+          </span>
+          <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#003B5C]">
+            Active Initiatives Seeking Your Backing
+          </h2>
+          <div className="w-16 h-1 bg-[#B24C35] mx-auto rounded-full" />
+        </div>
+
         {categories.length > 2 && (
           <div className="flex flex-wrap items-center justify-center gap-2">
             {categories.map((cat) => (
@@ -618,7 +1097,6 @@ function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) =
           </div>
         )}
 
-        {/* Campaign Cards Grid */}
         {filteredCampaigns.length === 0 ? (
           <div className="bg-white rounded-3xl border border-stone-200/70 p-10 max-w-2xl mx-auto text-center space-y-4 shadow-xs">
             <Target className="w-10 h-10 text-[#003B5C]/40 mx-auto" />
@@ -626,259 +1104,69 @@ function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) =
               No Active Campaigns in This Category
             </h3>
             <p className="text-sm text-stone-600">
-              Explore all active coastal initiatives or get in touch with our team to support ongoing grassroots programs.
+              Explore all active coastal initiatives or get in touch with our team to support ongoing programmes.
             </p>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("All")}
-              className="inline-flex items-center gap-2 bg-[#003B5C] text-white font-display font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl cursor-pointer"
-            >
-              Show All Campaigns
-            </button>
+            {campaigns.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("All")}
+                className="inline-flex items-center gap-2 bg-[#003B5C] text-white font-display font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl cursor-pointer"
+              >
+                Show All Campaigns
+              </button>
+            )}
           </div>
         ) : (
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto text-left">
-            {filteredCampaigns.map((campaign) => {
-              const target = Math.max(1, Number(campaign.targetAmount) || 0);
-              const raised = Math.max(0, Number(campaign.raisedAmount) || 0);
-              const pct = Math.min(100, Math.round((raised / target) * 100));
-              const statusMeta = getStatusBadgeStyle(campaign.status);
-              const effectiveButtonId = (campaign.razorpayButtonId || razorpayConfig.defaultButtonId || "").trim();
-              const coverSrc = campaign.image || getCampaignFallbackImage(campaign.category);
-
-              return (
-                <div
-                  key={campaign.id}
-                  className="bg-white rounded-3xl overflow-hidden border border-stone-200/70 shadow-sm hover:shadow-xl hover:border-stone-300/80 transition-all duration-300 flex flex-col h-full group"
-                >
-                  {/* Cover Image */}
-                  <div className="relative h-48 overflow-hidden bg-stone-100 shrink-0">
-                    <img
-                      src={coverSrc}
-                      alt={campaign.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent pointer-events-none" />
-                    <span className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm text-[#003B5C] font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md shadow-xs">
-                      {campaign.category || "Community"}
-                    </span>
-                    <span className={`absolute top-4 right-4 font-mono text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md shadow-xs ${statusMeta.classes}`}>
-                      {statusMeta.label}
-                    </span>
-                    {campaign.is80G !== false && (
-                      <span className="absolute bottom-3 left-4 inline-flex items-center gap-1 bg-[#003B5C]/90 backdrop-blur-sm text-[#2DD4BF] font-mono text-[10px] font-bold px-2.5 py-1 rounded-md">
-                        <ShieldCheck className="w-3 h-3" />
-                        80G Tax Exempt
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Body */}
-                  <div className="p-6 flex flex-col flex-grow space-y-4">
-                    <div className="space-y-2">
-                      {campaign.timeline && (
-                        <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                          {campaign.timeline}
-                        </span>
-                      )}
-                      <h3 className="font-display font-bold text-lg text-[#003B5C] leading-snug group-hover:text-[#B24C35] transition-colors line-clamp-2">
-                        {campaign.title}
-                      </h3>
-                      <p className="text-stone-600 text-xs leading-relaxed font-sans line-clamp-3">
-                        {campaign.excerpt}
-                      </p>
-                    </div>
-
-                    {/* Progress Tracker */}
-                    <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/60 space-y-2.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <div>
-                          <span className="font-display font-extrabold text-base text-[#003B5C]">
-                            {formatINR(raised)}
-                          </span>
-                          <span className="text-[11px] text-stone-500 ml-1">
-                            raised
-                          </span>
-                        </div>
-                        <span className="font-mono text-[11px] font-bold text-[#155E75]">
-                          {pct}%
-                        </span>
-                      </div>
-
-                      <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-[#003B5C] via-[#155E75] to-[#14B8A6] rounded-full transition-all duration-700"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px] text-stone-500 font-mono">
-                        <span>Goal: {formatINR(target)}</span>
-                        <span>{campaign.donorCount || 0} supporters</span>
-                      </div>
-                    </div>
-
-                    {/* Top Impact Milestones */}
-                    {campaign.impactItems && campaign.impactItems.length > 0 && (
-                      <ul className="space-y-1.5 flex-grow">
-                        {campaign.impactItems.slice(0, 2).map((item, i) => (
-                          <li key={i} className="flex items-start gap-2 text-[11px] text-stone-600 leading-snug">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#14B8A6] shrink-0 mt-0.5" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {/* Action Footer: Option 2 Embedded Razorpay Payment Button */}
-                    <div className="pt-4 mt-auto border-t border-stone-100 flex flex-col gap-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        {effectiveButtonId ? (
-                          <RazorpayPaymentButton
-                            key={`${campaign.id}-${effectiveButtonId}`}
-                            buttonId={effectiveButtonId}
-                          />
-                        ) : campaign.razorpayUrl ? (
-                          <a
-                            href={campaign.razorpayUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 bg-[#003B5C] hover:bg-[#004E7A] text-white font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm uppercase"
-                          >
-                            <span>Donate via Razorpay</span>
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setActiveCampaignModal(campaign)}
-                            className="inline-flex items-center gap-2 bg-[#B24C35] hover:bg-[#C85B43] text-white font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm uppercase cursor-pointer"
-                          >
-                            <Heart className="w-3.5 h-3.5" />
-                            <span>Support Campaign</span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => setActiveCampaignModal(campaign)}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#003B5C] hover:text-[#B24C35] transition-colors uppercase tracking-wider font-display cursor-pointer ml-auto"
-                        >
-                          <span>Details</span>
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+            {filteredCampaigns.map((campaign) => (
+              <CampaignCard
+                key={campaign.id}
+                campaign={campaign}
+                defaultButtonId={razorpayConfig.defaultButtonId}
+                onSelect={setActiveCampaignModal}
+              />
+            ))}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Campaign Details Modal */}
-      <AnimatePresence>
-        {activeCampaignModal && (() => {
-          const modalTarget = Math.max(1, Number(activeCampaignModal.targetAmount) || 0);
-          const modalRaised = Math.max(0, Number(activeCampaignModal.raisedAmount) || 0);
-          const modalPct = Math.min(100, Math.round((modalRaised / modalTarget) * 100));
-          const modalButtonId = (
-            activeCampaignModal.razorpayButtonId ||
-            razorpayConfig.defaultButtonId ||
-            ""
-          ).trim();
-          const modalCover =
-            activeCampaignModal.image || getCampaignFallbackImage(activeCampaignModal.category);
+      {/* 4. Transparent Allocation & Resource Breakdown */}
+      {campaigns.some((c) => c.impactItems && c.impactItems.length > 0) && (
+        <section className="py-16 bg-white border-y border-stone-200/60">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <span className="text-secondary font-mono text-xs font-bold uppercase tracking-wider">
+                Impact Breakdown
+              </span>
+              <h2 className="font-display font-bold text-3xl text-[#003B5C]">
+                Where Every Rupee Goes
+              </h2>
+              <div className="w-14 h-1 bg-[#14B8A6] mx-auto rounded-full" />
+              <p className="text-stone-600 text-sm font-sans">
+                Tangible resources funded across our active coastal programmes.
+              </p>
+            </div>
 
-          return (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setActiveCampaignModal(null)}
-              className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: 12 }}
-                onClick={(e) => e.stopPropagation()}
-                className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-200 text-left my-auto"
-              >
-                <div className="relative h-52 sm:h-60 bg-stone-900">
-                  <img
-                    src={modalCover}
-                    alt={activeCampaignModal.title}
-                    className="w-full h-full object-cover opacity-90"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/30 to-transparent" />
-                  <button
-                    type="button"
-                    onClick={() => setActiveCampaignModal(null)}
-                    aria-label="Close Campaign Details"
-                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#003B5C] flex items-center justify-center shadow-md cursor-pointer"
+            <div className="grid md:grid-cols-3 gap-6 text-left">
+              {campaigns
+                .filter((c) => c.impactItems && c.impactItems.length > 0)
+                .map((camp) => (
+                  <div
+                    key={`breakdown-${camp.id}`}
+                    className="bg-[#FAF9F6] rounded-3xl p-7 border border-stone-200/80 space-y-4 flex flex-col justify-between"
                   >
-                    <X className="w-5 h-5" />
-                  </button>
-                  <div className="absolute bottom-4 left-6 right-6 space-y-1.5 text-white">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="bg-white/15 backdrop-blur-md text-white font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded">
-                        {activeCampaignModal.category}
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#B24C35]">
+                        {camp.category}
                       </span>
-                      {activeCampaignModal.is80G !== false && (
-                        <span className="inline-flex items-center gap-1 bg-[#14B8A6]/90 text-[#00263C] font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded">
-                          <ShieldCheck className="w-3 h-3" />
-                          80G Eligible
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-display font-bold text-xl sm:text-2xl leading-tight">
-                      {activeCampaignModal.title}
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="p-6 sm:p-8 space-y-6 max-h-[65vh] overflow-y-auto">
-                  {/* Progress Bar */}
-                  <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/70 space-y-2">
-                    <div className="flex items-baseline justify-between">
-                      <div>
-                        <span className="font-display font-extrabold text-xl text-[#003B5C]">
-                          {formatINR(modalRaised)}
-                        </span>
-                        <span className="text-xs text-stone-500 ml-1.5">
-                          raised of {formatINR(modalTarget)} goal
-                        </span>
-                      </div>
-                      <span className="font-mono text-xs font-bold text-[#155E75]">
-                        {modalPct}% funded • {activeCampaignModal.donorCount || 0} supporters
-                      </span>
-                    </div>
-                    <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-[#003B5C] to-[#14B8A6] rounded-full"
-                        style={{ width: `${modalPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Narrative */}
-                  <p className="text-stone-700 text-sm leading-relaxed font-sans">
-                    {activeCampaignModal.description || activeCampaignModal.excerpt}
-                  </p>
-
-                  {/* Impact Breakdown */}
-                  {activeCampaignModal.impactItems && activeCampaignModal.impactItems.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="font-display font-bold text-sm text-[#003B5C] uppercase tracking-wider">
-                        What Your Contribution Funds
-                      </h4>
-                      <div className="grid gap-2">
-                        {activeCampaignModal.impactItems.map((item, idx) => (
+                      <h3 className="font-display font-bold text-lg text-[#003B5C] leading-snug">
+                        {camp.title}
+                      </h3>
+                      <div className="pt-2 space-y-2.5">
+                        {camp.impactItems?.map((item, idx) => (
                           <div
                             key={idx}
-                            className="flex items-start gap-2.5 bg-[#FAF9F6] border border-stone-200/70 rounded-xl p-3 text-xs text-stone-700"
+                            className="bg-white rounded-xl p-3.5 border border-stone-200/70 flex items-start gap-2.5 text-xs text-stone-700 leading-relaxed"
                           >
                             <CheckCircle2 className="w-4 h-4 text-[#14B8A6] shrink-0 mt-0.5" />
                             <span>{item}</span>
@@ -886,67 +1174,97 @@ function CampaignsSection({ setCurrentView }: { setCurrentView: (view: string) =
                         ))}
                       </div>
                     </div>
-                  )}
 
-                  {/* Donation Action */}
-                  <div className="bg-[#003B5C]/5 border border-[#003B5C]/15 rounded-2xl p-5 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div className="space-y-0.5">
-                        <span className="font-display font-bold text-sm text-[#003B5C] block">
-                          Contribute Securely via Razorpay
-                        </span>
-                        <span className="text-[11px] text-stone-500 block">
-                          Section 8 Foundation (CIN: U88900KL2026NPL100608) • 80G tax receipt eligible
-                        </span>
-                      </div>
-
-                      {modalButtonId ? (
-                        <RazorpayPaymentButton
-                          key={`modal-${activeCampaignModal.id}-${modalButtonId}`}
-                          buttonId={modalButtonId}
-                        />
-                      ) : activeCampaignModal.razorpayUrl ? (
-                        <a
-                          href={activeCampaignModal.razorpayUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 bg-[#003B5C] hover:bg-[#004E7A] text-white font-display font-bold text-xs tracking-wider px-5 py-3 rounded-xl transition-all shadow-sm uppercase"
-                        >
-                          <span>Donate via Razorpay</span>
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                      ) : (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <a
-                            href={`mailto:twothirdsfoundation@gmail.com?subject=${encodeURIComponent(
-                              "Donation Inquiry: " + activeCampaignModal.title
-                            )}`}
-                            className="inline-flex items-center gap-2 bg-[#B24C35] hover:bg-[#C85B43] text-white font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm uppercase"
-                          >
-                            <span>Contribute / Pledge</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveCampaignModal(null);
-                              setCurrentView("get-involved");
-                            }}
-                            className="inline-flex items-center gap-1.5 bg-white border border-stone-300 text-[#003B5C] font-display font-bold text-xs tracking-wider px-4 py-2.5 rounded-xl hover:bg-stone-50 uppercase cursor-pointer"
-                          >
-                            <span>Get Involved</span>
-                          </button>
-                        </div>
-                      )}
+                    <div className="pt-3 border-t border-stone-200/60 flex items-center justify-between text-xs font-mono">
+                      <span className="text-stone-500">Target: {formatINR(camp.targetAmount)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveCampaignModal(camp)}
+                        className="text-[#003B5C] hover:text-[#B24C35] font-bold uppercase cursor-pointer"
+                      >
+                        Support →
+                      </button>
                     </div>
                   </div>
+                ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5. Open & Accountable + Institutional / CSR Partnerships CTA */}
+      <section className="pt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid md:grid-cols-12 gap-8 items-stretch text-left">
+          <div className="md:col-span-7 bg-white rounded-3xl p-8 sm:p-10 border border-stone-200/80 shadow-sm space-y-5">
+            <span className="inline-block text-[#B24C35] font-mono text-xs font-bold uppercase tracking-widest">
+              Open &amp; Accountable
+            </span>
+            <h3 className="font-display font-bold text-2xl sm:text-3xl text-[#003B5C] leading-tight">
+              Transparent Reporting for Every Initiative
+            </h3>
+            <p className="text-stone-600 text-sm leading-relaxed font-sans">
+              Two-Thirds Community Foundation operates as a registered Section 8(1) nonprofit in Kerala. Contributions directed to campaigns are deployed directly into coastal education, livelihood units, and ecological work—with audited tracking and public updates.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-4 pt-2 text-xs text-stone-700">
+              <div className="bg-[#FAF9F6] p-4 rounded-2xl border border-stone-200/60 flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-[#14B8A6] shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold block text-[#003B5C]">Section 8 &amp; 80G Compliant</span>
+                  <span className="text-stone-500 font-mono text-[10px]">CIN: U88900KL2026NPL100608</span>
                 </div>
-              </motion.div>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
-    </section>
+              </div>
+              <div className="bg-[#FAF9F6] p-4 rounded-2xl border border-stone-200/60 flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-[#14B8A6] shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold block text-[#003B5C]">CSR Section 135 Ready</span>
+                  <span className="text-stone-500 font-mono text-[10px]">Audit-logged institutional grants</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="md:col-span-5 bg-gradient-to-br from-[#003B5C] to-[#021B2A] rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#2DD4BF] block">
+                CSR &amp; Institutional Partners
+              </span>
+              <h3 className="font-display font-bold text-2xl text-white leading-snug">
+                Supporting as a Company or Foundation?
+              </h3>
+              <p className="text-stone-300 text-xs sm:text-sm leading-relaxed font-sans">
+                Partner directly with us to sponsor an Educare center, equip women&apos;s cooperatives, or fund CSR coastal programmes.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <a
+                href="mailto:twothirdsfoundation@gmail.com?subject=Campaign%20%26%20CSR%20Partnership%20Inquiry"
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#00263C] font-display font-bold text-xs tracking-wider px-5 py-3.5 rounded-xl transition-all shadow-md uppercase"
+              >
+                <span>Write to Us</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentView("get-involved");
+                  window.location.hash = "#get-involved";
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-display font-bold text-xs tracking-wider px-5 py-3 rounded-xl transition-all border border-white/15 uppercase cursor-pointer"
+              >
+                <span>Other Ways to Get Involved</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <CampaignDetailsModal
+        campaign={activeCampaignModal}
+        defaultButtonId={razorpayConfig.defaultButtonId}
+        onClose={() => setActiveCampaignModal(null)}
+        setCurrentView={setCurrentView}
+      />
+    </div>
   );
 }
 
@@ -3179,8 +3497,8 @@ Through education, health, sustainable livelihoods, and environmental stewardshi
         </div>
       </section>
 
-      {/* 6.5. Active Campaigns Section */}
-      <CampaignsSection setCurrentView={setCurrentView} />
+      {/* 6.5. Compact Active Campaigns Spotlight */}
+      <HomeCampaignsTeaser setCurrentView={setCurrentView} />
 
       {/* 7. Field Diaries (Blog Section) */}
       <section id="blog-preview" className="py-24 bg-stone-100/50 border-t border-stone-200/40 relative overflow-hidden">
@@ -3617,19 +3935,10 @@ function Navbar({ currentView, setCurrentView }: NavbarProps) {
               href="#campaigns"
               onClick={(e) => {
                 e.preventDefault();
-                if (currentView !== "home") {
-                  setCurrentView("home");
-                  setTimeout(() => {
-                    const el = document.getElementById("campaigns");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }, 100);
-                } else {
-                  const el = document.getElementById("campaigns");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }
+                setCurrentView("campaigns");
                 window.location.hash = "#campaigns";
               }}
-              className="hover:text-secondary transition-colors font-bold"
+              className={`hover:text-secondary transition-colors font-bold ${currentView === "campaigns" ? (isScrolled ? "text-secondary border-b-2 border-secondary" : "text-[#FFB076] border-b-2 border-[#FFB076]") : ""}`}
             >
               Campaigns
             </a>
@@ -3753,20 +4062,11 @@ function Navbar({ currentView, setCurrentView }: NavbarProps) {
                 href="#campaigns"
                 onClick={(e) => {
                   e.preventDefault();
+                  setCurrentView("campaigns");
                   setIsMobileMenuOpen(false);
-                  if (currentView !== "home") {
-                    setCurrentView("home");
-                    setTimeout(() => {
-                      const el = document.getElementById("campaigns");
-                      if (el) el.scrollIntoView({ behavior: "smooth" });
-                    }, 100);
-                  } else {
-                    const el = document.getElementById("campaigns");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }
                   window.location.hash = "#campaigns";
                 }}
-                className="py-2 border-b border-stone-100 hover:text-secondary"
+                className={`py-2 border-b border-stone-100 hover:text-secondary ${currentView === "campaigns" ? "font-bold text-secondary" : ""}`}
               >
                 Campaigns
               </a>
@@ -4757,7 +5057,7 @@ export default function App({ initialView = "home" }: { initialView?: string }) 
       const hash = window.location.hash;
       const path = window.location.pathname;
       const cleanPath = path.replace(/^\/|\/$/g, '');
-      const defaultRoutes = ["educare", "environment", "get-involved", "team", "women-empowerment", "about-us", "livelihoods", "health", "community-space"];
+      const defaultRoutes = ["educare", "environment", "get-involved", "team", "women-empowerment", "about-us", "livelihoods", "health", "community-space", "campaigns"];
 
       if (hash === "#educare" || path.includes("/educare")) {
         setCurrentView("educare");
@@ -4765,6 +5065,8 @@ export default function App({ initialView = "home" }: { initialView?: string }) 
         setCurrentView("environment");
       } else if (hash === "#community-space" || path.includes("/community-space")) {
         setCurrentView("community-space");
+      } else if (hash === "#campaigns" || hash === "#crowdfunding" || path.includes("/campaigns") || path.includes("/fundraising")) {
+        setCurrentView("campaigns");
       } else if (hash === "#get-involved" || path.includes("/get-involved") || hash === "#internships" || path.includes("/internships")) {
         setCurrentView("get-involved");
       } else if (hash === "#team" || path.includes("/team")) {
@@ -4836,6 +5138,8 @@ export default function App({ initialView = "home" }: { initialView?: string }) 
         <AboutUsPage />
       ) : currentView === "community-space" ? (
         <CommunitySpacePage setCurrentView={setCurrentView} />
+      ) : currentView === "campaigns" ? (
+        <CampaignsPage setCurrentView={setCurrentView} />
       ) : currentView === "educare" ? (
         <EducarePage />
       ) : currentView === "environment" ? (
@@ -4888,7 +5192,7 @@ export default function App({ initialView = "home" }: { initialView?: string }) 
             <div className="grid gap-2 text-xs">
               <a href="#about-us" onClick={() => setCurrentView("about-us")} className="text-stone-400 hover:text-secondary transition-colors">About Us</a>
               <a href="#community-space" onClick={() => setCurrentView("community-space")} className="text-stone-400 hover:text-secondary transition-colors">Community Space</a>
-              <a href="#campaigns" onClick={() => { setCurrentView("home"); window.location.hash = "#campaigns"; }} className="text-stone-400 hover:text-secondary transition-colors">Campaigns</a>
+              <a href="#campaigns" onClick={(e) => { e.preventDefault(); setCurrentView("campaigns"); window.location.hash = "#campaigns"; }} className="text-stone-400 hover:text-secondary transition-colors">Campaigns</a>
               <a href="#get-involved" onClick={() => setCurrentView("get-involved")} className="text-stone-400 hover:text-secondary transition-colors">Get Involved</a>
               <a href="#programs" onClick={() => { setCurrentView("home"); window.location.hash = "#programs"; }} className="text-stone-400 hover:text-secondary transition-colors">Strategic Focus Areas</a>
               <a href="#team" onClick={() => setCurrentView("team")} className="text-stone-400 hover:text-secondary transition-colors">Meet the Team</a>

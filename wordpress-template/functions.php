@@ -1346,9 +1346,9 @@ function twothirds_register_razorpay_settings() {
 
     add_settings_section(
         'twothirds_crowdfunding_display_section',
-        __( 'Main Page Campaigns Section Display' ),
+        __( 'Campaigns Banner & Page Display' ),
         function () {
-            echo '<p>' . esc_html__( 'Control how the campaigns section appears on the homepage. Individual campaigns are managed under Campaigns → All Campaigns.' ) . '</p>';
+            echo '<p>' . esc_html__( 'Control the homepage campaigns spotlight and the dedicated Campaigns page header. Individual campaigns are managed under Campaigns → All Campaigns.' ) . '</p>';
         },
         'twothirds-razorpay-settings'
     );

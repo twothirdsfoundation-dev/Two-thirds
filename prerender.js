@@ -42,6 +42,7 @@ async function run() {
       { view: 'livelihoods', templateName: 'Youth & Sustainable Livelihood Page', filename: 'page-livelihoods.php' },
       { view: 'health', templateName: 'Health & Nutrition Page', filename: 'page-health.php' },
       { view: 'community-space', templateName: 'Community Space Page', filename: 'page-community-space.php' },
+      { view: 'campaigns', templateName: 'Campaigns Page', filename: 'page-campaigns.php' },
     ];
 
     const wpAssetPathPrefix = '<?php echo get_template_directory_uri(); ?>/assets/';
